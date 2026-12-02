@@ -1,4 +1,4 @@
-# _ULTILIDADES_/__init__.py
+# 📁 _ULTILIDADES_/__init__.py
 """
 _ULTILIDADES_ — Ferramentas e utilitários reutilizáveis da interface.
 

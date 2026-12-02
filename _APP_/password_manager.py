@@ -1,3 +1,4 @@
+# 📁 _APP_/password_manager.py
 """Diálogo de credenciais web com captura e preenchimento iniciados pelo usuário."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/explorer_filesystem.py
 """Leitura segura de diretórios e geração de árvores sem acesso ao conteúdo."""
 
 from __future__ import annotations

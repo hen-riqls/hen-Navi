@@ -1,3 +1,4 @@
+# 📁 tests/test_storage.py
 import base64
 import tempfile
 import unittest
@@ -48,6 +49,63 @@ class BrowserStorageTests(unittest.TestCase):
         self.storage.add_favorite(url, "Nome antigo")
         self.assertTrue(self.storage.add_favorite(url, "Nome novo"))
         self.assertEqual(self.storage.get_favorites()[0]["title"], "Nome novo")
+
+    def test_favorite_can_be_edited_with_a_new_title_and_url(self):
+        old_url = "https://old.example/"
+        new_url = "https://new.example/"
+        self.storage.add_favorite(old_url, "Nome antigo")
+
+        self.assertEqual(
+            self.storage.get_favorite(old_url)["title"],
+            "Nome antigo",
+        )
+        self.assertTrue(
+            self.storage.update_favorite(
+                old_url,
+                new_url,
+                "Nome novo",
+            )
+        )
+        self.assertIsNone(self.storage.get_favorite(old_url))
+        self.assertEqual(
+            self.storage.get_favorite(new_url)["title"],
+            "Nome novo",
+        )
+
+    def test_editing_favorite_to_existing_url_merges_entries(self):
+        old_url = "https://old.example/"
+        existing_url = "https://existing.example/"
+        self.storage.add_favorite(old_url, "Antigo")
+        self.storage.add_favorite(existing_url, "Já existente")
+
+        self.assertTrue(
+            self.storage.update_favorite(
+                old_url,
+                existing_url,
+                "Nome escolhido",
+            )
+        )
+
+        favorites = self.storage.get_favorites()
+        self.assertEqual(len(favorites), 1)
+        self.assertEqual(favorites[0]["url"], existing_url)
+        self.assertEqual(favorites[0]["title"], "Nome escolhido")
+
+    def test_invalid_favorite_edit_keeps_original_entry(self):
+        old_url = "https://example.com/"
+        self.storage.add_favorite(old_url, "Exemplo")
+
+        self.assertFalse(
+            self.storage.update_favorite(
+                old_url,
+                "javascript:alert(1)",
+                "Inválido",
+            )
+        )
+        self.assertEqual(
+            self.storage.get_favorite(old_url)["title"],
+            "Exemplo",
+        )
 
     def test_renaming_one_favorite_preserves_the_rest(self):
         urls = (

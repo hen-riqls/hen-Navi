@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/adblocker.py
 """Interceptor Qt e atualização opcional da lista do bloqueador."""
 
 from __future__ import annotations

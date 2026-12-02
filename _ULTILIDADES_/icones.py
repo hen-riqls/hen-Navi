@@ -1,4 +1,4 @@
-# _ULTILIDADES_/icones.py
+# 📁 _ULTILIDADES_/icones.py
 """
 Centraliza todos os ícones do projeto.
 
@@ -124,6 +124,14 @@ def ico_bloqueador() -> QIcon: return icone("fa5s.shield-alt", COR_TEXTO)
 def ico_economia_dados() -> QIcon: return icone("fa5s.leaf", COR_TEXTO)
 def ico_video_download() -> QIcon: return icone("fa5s.video", COR_TEXTO)
 def ico_downloads() -> QIcon: return icone("fa5s.download", COR_TEXTO)
+def ico_assistir() -> QIcon: return icone("fa5s.play", COR_TEXTO)
+def ico_baixar() -> QIcon: return icone("fa5s.download", COR_TEXTO)
+def ico_favoritar() -> QIcon: return icone("fa5s.star", COR_TEXTO)
+def ico_pausar() -> QIcon: return icone("fa5s.pause", COR_TEXTO)
+def ico_voltar_10s() -> QIcon: return icone("fa5s.backward", COR_TEXTO)
+def ico_avancar_10s() -> QIcon: return icone("fa5s.forward", COR_TEXTO)
+def ico_expandir() -> QIcon: return icone("fa5s.expand", COR_TEXTO)
+def ico_reduzir() -> QIcon: return icone("fa5s.compress", COR_TEXTO)
 def ico_anotacoes() -> QIcon: return icone("fa5s.sticky-note", COR_TEXTO)
 def ico_inspecionar() -> QIcon: return icone("fa5s.code", COR_TEXTO)
 def ico_ia() -> QIcon: return icone("fa5s.brain", COR_TEXTO)
@@ -138,6 +146,7 @@ def ico_voltar() -> QIcon: return icone("fa5s.arrow-left", COR_TEXTO)
 def ico_avancar() -> QIcon: return icone("fa5s.arrow-right", COR_TEXTO)
 def ico_home() -> QIcon: return icone("fa5s.home", COR_TEXTO)
 def ico_historico() -> QIcon: return icone("fa5s.history", COR_TEXTO)
+def ico_inscricoes() -> QIcon: return icone("fa5s.bell", COR_TEXTO)
 def ico_favoritos() -> QIcon: return icone("fa5s.star", COR_TEXTO)
 def ico_janela() -> QIcon: return icone("fa5s.window-maximize", COR_TEXTO)
 def ico_janela_fechar() -> QIcon: return icone("fa5s.times", COR_TEXTO)

@@ -1,3 +1,4 @@
+# 📁 _APP_/file_preview.py
 """Prévia local, somente leitura, de arquivos abertos pelo Explorador."""
 
 from __future__ import annotations

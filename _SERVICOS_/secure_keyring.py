@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/secure_keyring.py
 """Acesso somente a cofres de credenciais protegidos pelo sistema operacional."""
 
 from __future__ import annotations

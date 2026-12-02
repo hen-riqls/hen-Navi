@@ -1,4 +1,4 @@
-# _LOGS_/__init__.py
+# 📁 _LOGS_/__init__.py
 """
 Ponto de entrada público do módulo de logging.
 

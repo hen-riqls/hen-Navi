@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/graphics_diagnostics.py
 """Diagnóstico gráfico local e explícito para QtWebEngine."""
 
 from __future__ import annotations

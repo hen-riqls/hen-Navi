@@ -1,5 +1,250 @@
+# 📁 documentos/_ULTIMOS_FIX.txt
   ÚLTIMAS CORREÇÕES E ALTERAÇÕES
 ════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-19] Organizada a checklist de melhorias futuras da IA
+Arquivos alterados: _IA_/txt_doc_IA.txt.
+Conteúdo: O documento agora usa [ ] para pendente, [/] para em andamento e [x]
+  para concluído. A lista separa a base já pronta das melhorias de organização
+  do conteúdo, associação entre publicação e campo, rolagem controlada,
+  confirmação do preenchimento, interação individual confirmada e testes no
+  aplicativo desktop.
+Verificação: Revisão do documento e `git diff --check`.
+
+[2026-11-19] Documentadas as capacidades e pendências da IA em seu módulo
+Arquivos alterados: _IA_/txt_doc_IA.txt, nucleo/IA_ESTADO_E_PROXIMOS_PASSOS.md,
+  nucleo/_DOC_PROJETO.txt e este registro.
+Conteúdo: O documento separa os recursos implementados — leitura de página,
+  respostas, preenchimento e envio de um comentário com confirmação — dos
+  pedidos ainda não implementados, como rolagem automática, curtidas e interação
+  em lote. Também registra limites conhecidos e o resultado dos testes.
+Verificação: Conferida a documentação atual do código e o estado da validação
+  registrada no projeto.
+
+[2026-11-19] Adicionado envio individual de comentário com confirmação final
+Arquivos alterados: _IA_/assistant_dock.py, _IA_/browser_requests.py,
+  _IA_/page_forms.py, _APP_/barra_direita_tools/manager.py,
+  _BROWSER_/window_layout.py, _CONFIGURA_/__init__.py, documentação e testes.
+Fluxo: Depois de preencher um campo, a pessoa pode escolher um campo identificado
+  como comentário, selecionar uma ação de envio reconhecida e revisar a página,
+  o botão e o texto completo antes da confirmação final. O navegador revalida o
+  texto e aciona o botão uma única vez. Não há curtidas, rolagem, envio em lote
+  ou repetição automática; comentários acima de 2.000 caracteres ficam para envio
+  manual. O clique não comprova que o site aceitou o comentário.
+Verificação: 37 testes focados passaram; compilação Python e `git diff --check`
+  passaram. Na suíte completa, 319 passaram, 17 foram pulados e permaneceu um
+  erro independente no teste do Explorador (`_FakeTabs.is_pinned` ausente).
+  A interface real do QtWebEngine não foi testada neste ambiente.
+
+[2026-11-17] Reativada a rolagem contínua das recomendações
+Arquivos alterados: _HENTUBE_/service.py, _APP_/hen_tube/widget.py,
+  tests/test_hentube.py, tests/test_hentube_layout.py e documentação.
+Causa: O feed inicial de recomendações sempre informava que não havia outra
+  página, então a interface nunca pedia novos vídeos ao rolar.
+Solução: As recomendações agora seguem páginas do serviço e a interface usa a
+  próxima página do feed em vez de abrir uma busca vazia. IDs já exibidos são
+  ignorados para evitar repetir vídeos entre páginas.
+Verificação: 11 testes de serviço do Hen-Tube, 4 testes Qt de layout e 8 testes
+  do armazenamento de provedores passaram. O teste de rolagem acionou as barras
+  de Shorts e vídeos normais no Qt offscreen e pediu a página seguinte.
+
+[2026-11-17] Organizadas as colunas do hen-Tube e compactada a navegação
+Arquivos alterados: _APP_/hen_tube/widget.py, _ULTILIDADES_/icones.py,
+  tests/test_hentube_layout.py, nucleo/_DOC_PROJETO.txt e documentação.
+Interface: A navegação lateral ficou estreita, só com ícones e tooltips.
+  Shorts ficam à esquerda do player central; vídeos normais ficam à direita.
+  Histórico, inscrições, favoritos e configurações continuam acessíveis em um
+  painel separado.
+Verificação: 10 testes direcionados passaram; 7 testes de Qt foram pulados
+  porque PySide6 não está instalado. A suíte completa executou 305 testes e
+  registrou os mesmos dois erros não relacionados do Explorador, além de 14
+  testes pulados. A compilação Python passou; não foi possível conferir a
+  interface visualmente neste ambiente.
+
+[2026-11-16] Exibidas sugestões na grade do hen-Tube em perfis novos
+Arquivos alterados: _HENTUBE_/service.py, _APP_/hen_tube/widget.py,
+  _CONFIGURA_/__init__.py, tests/test_hentube.py,
+  tests/test_capture_wiring.py, tests/test_security_tools_wiring.py e
+  documentação do projeto.
+Causa: Um perfil sem histórico ou inscrições encerrava o carregamento antes de
+  chamar o serviço, deixando as colunas de Shorts e vídeos normais vazias.
+Solução: A primeira abertura agora faz uma busca ampla de descoberta; perfis com
+  histórico ou inscrições continuam usando recomendações locais. A interface
+  mostra o estado de carregamento e distingue sugestões iniciais de recomendações.
+Verificação: 7 testes do hen-Tube e `py_compile` passaram. A suíte geral foi
+  executada; permanecem dois erros nos testes do Explorador, sem relação com
+  esta alteração. Os verificadores de textos foram atualizados para considerar
+  as chaves adicionadas por `TEXTO_UI.update`.
+
+[2026-11-16] Documentado o aviso nativo do Qt sem tratá-lo como causa da grade vazia
+Arquivos alterados: nucleo/_ULTIMOS_FIX.txt.
+Escopo: O log registra `0x8001010d` durante `app.exec()` e continua com atividade
+  depois. Como a exceção não identifica um callback e não encerra a sessão nesse
+  trecho, ela não explica a ausência de cards no Hen-Tube.
+Verificação: Revisão do log anexado e do fluxo atual; a origem da exceção COM/Qt
+  continua sem diagnóstico.
+
+[2026-11-16] Compactados os controles dos cards e habilitada reprodução separada
+Arquivos alterados: _ULTILIDADES_/icones.py, _APP_/hen_tube/video_card.py,
+  _APP_/hen_tube/widget.py, _APP_/hen_tube/player.py, _HENTUBE_/service.py,
+  testes e documentação.
+Interface: Assistir, baixar e favoritar agora usam ícones pequenos abaixo da
+  thumbnail; tooltips e nomes acessíveis identificam cada ação.
+Reprodução: O hen-Tube continua priorizando um stream combinado e, quando o site
+  separa áudio e vídeo, abre os dois em reprodutores sincronizados. Não grava
+  mídia no disco; posição, velocidade, volume, qualidade e SponsorBlock seguem
+  aplicados ao stream ativo.
+Verificação: 10 testes do hen-Tube passaram; 2 testes de geometria foram pulados
+  porque PySide6 não está instalado neste ambiente. Compilação e `git diff
+  --check` passaram. A suíte completa executou 300 testes: 2 erros nos testes do
+  Explorador, sem relação com esta alteração, e 9 pulados. A reprodução real no
+  Windows não pôde ser conferida aqui.
+
+[2026-11-16] Corrigidos tela cheia e tamanho ajustável do player
+Arquivos alterados: _APP_/hen_tube/player.py, _APP_/hen_tube/widget.py,
+  testes e documentação.
+Solução: A tela cheia agora troca a saída de vídeo para uma janela sem bordas e
+  restaura o player embutido ao pressionar Esc. O novo modo cinema aumenta o
+  espaço do vídeo; o divisor vertical também pode ser arrastado para redimensionar
+  o player e a grade.
+Verificação: `py_compile` e `git diff --check` passaram. Os 2 testes novos do
+  player foram pulados porque PySide6 não está instalado; tela cheia real ainda
+  precisa de validação no Windows.
+
+[2026-11-10] Documentada identificação e visão das abas por perfil
+Arquivos alterados: PLANO_IMPLEMENTACAO_PERFIS_E_DESEMPENHO.txt,
+  .agents/memory/perfis-separados-por-projeto.md e nucleo/_ULTIMOS_FIX.txt.
+Escopo: O gerente passa a ser especificado com nome do perfil e e-mail Google,
+  além da lista local de abas abertas/última sessão por contexto. O e-mail é
+  identificação informada pelo usuário, não senha nem prova de autenticação.
+Privacidade: O plano impede e-mail completo e títulos de páginas na Jump List,
+  logs ou diagnósticos, e explica que perfis não são barreira contra outras
+  pessoas usando a mesma conta Windows. Nenhum código do aplicativo foi alterado.
+
+[2026-11-10] Criado plano para perfis de trabalho e desempenho
+Arquivo criado: PLANO_IMPLEMENTACAO_PERFIS_E_DESEMPENHO.txt.
+Escopo: Consolidada a proposta de gerente de perfis, início do aplicativo, Jump
+  List do Windows, isolamento de sessões/dados, migração do perfil legado e
+  abertura simultânea de vários contextos. O plano também registra o estado do
+  QLockFile, do QWebEngineProfile, do armazenamento SQLite/keyring e da leitura
+  agregada de RSS para evitar redescobrir esses pontos na próxima conversa.
+Desempenho: Incluídos carregamento sob demanda, pausa opcional de perfis inativos,
+  medições Windows comparáveis, limites de RSS e critérios para 1/2/5/10 perfis.
+Referências: documentação oficial de Qt WebEngine, Windows Jump Lists e perfis do
+  Chrome. Nenhum código do navegador foi alterado ou validado nesta documentação.
+
+[2026-11-10] Conferida a documentação e mantido o plano com pendências
+Arquivos alterados: README.md e nucleo/_ULTIMOS_FIX.txt.
+Escopo: O resumo do README foi atualizado para refletir a última verificação
+  registrada: 274 testes passaram, 7 foram pulados e compileall passou. Os quatro
+  documentos de nucleo/ já descreviam o código e os limites de validação atuais.
+Estado do plano: PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt permanece porque a
+  extração de BrowserWindow e a organização de algumas ferramentas ainda estão
+  incompletas, e a interface Qt, os codecs de vídeo e os fluxos finais ainda
+  dependem de validação no Windows. Não foi executada novamente a suíte nesta
+  alteração somente documental.
+
+[2026-11-10] Reduzido o trabalho de abertura e retiradas medições da interface
+Arquivos alterados: _APP_/barra_direita_tools/manager.py,
+  _BROWSER_/window_panels.py, _APP_/performance_status.py,
+  _THREADS_/performance_worker.py, tests/test_capture_wiring.py, README.md,
+  PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt e documentos de desempenho do núcleo.
+Evidência: No LOG_GERAL do Windows, a janela foi exibida em 16806 ms; as primeiras
+  navegações local/web duraram 13587/21094 ms. As seguintes foram menores. O log
+  não identifica cada etapa da montagem nem registra quadros perdidos.
+Solução: O painel DevTools não cria mais sua view WebEngine escondida durante a
+  inicialização; ela é criada no primeiro uso e depois reutilizada. A leitura de
+  CPU/RAM e rede passou para uma tarefa de pool para não enumerar processos na
+  thread da interface.
+Verificação: 274 testes passaram, 7 foram pulados; compileall passou. PySide6 não
+  está instalado aqui, então a interface e qualquer ganho real ainda precisam de
+  validação no Windows. O mesmo log registra 0x8001010d e continua com navegações;
+  não foi possível provar que esse aviso cause a cintilação.
+
+[2026-11-10] Corrigido erro que encerrava a inicialização da janela
+Arquivos alterados: _BROWSER_/window_layout.py, tests/test_capture_wiring.py e
+  nucleo/_ULTIMOS_FIX.txt.
+Causa: _build_interface() usava PerformanceStatusReadout, mas a classe só estava
+  importada no browser.py. O método pertence ao módulo window_layout.py, então o
+  nome não existia no escopo dele e gerava NameError antes de a janela aparecer.
+Solução: importar a classe diretamente no módulo da mixin e adicionar uma
+  regressão que verifica o import no mesmo módulo que instancia o widget.
+Verificação: 272 testes passaram, 7 foram pulados e compileall passou. PySide6
+  não está instalado aqui, então a janela não pôde ser executada neste ambiente.
+Diagnóstico dos outros registros: os erros de DNS e HTTP 404 no arquivo de crash
+  são falhas de consulta do yt-dlp, não explicam a abertura. Os tracebacks de
+  download e WinError 1455 nesse arquivo usam linhas que não correspondem ao
+  código atual; a amostragem atual trata OSError ao enumerar processos e retorna
+  dados parciais. O NameError no LOG_GERAL é o erro atual que explica o crash.
+
+[2026-11-10] Removidas duas cópias de ferramentas que o app não importava
+Arquivos removidos: _APP_/browser_downloads.py e _APP_/dialogs.py.
+Escopo: Os dois arquivos eram cópias exatas das implementações canônicas em
+  _APP_/barra_direita_tools/. Nenhum módulo do app importava os caminhos antigos;
+  um teste ainda os verificava e foi atualizado. Os arquivos pequenos de
+  compatibilidade para outras ferramentas foram preservados porque reexportam a
+  API antiga sem duplicar as implementações.
+Verificação: Não restaram imports dos caminhos removidos nem arquivos Python com
+  conteúdo idêntico em locais diferentes. `python -m unittest discover -s tests`
+  passou com 271 testes e 7 pulados; `python -m compileall -q .` passou.
+
+[2026-11-10] Movidas as implementações do Explorador e do Inspetor para a barra
+Arquivos alterados: _APP_/barra_direita_tools/explorer_tab.py,
+  _APP_/barra_direita_tools/inspector.py, reexportações antigas em _APP_/,
+  browser.py, _BROWSER_/page.py, testes, plano, README e documentação do núcleo.
+Escopo: O pacote lateral agora é dono das implementações de ExplorerTab e
+  PageInspectorDock. Os módulos antigos continuam como reexportações; browser.py
+  e BrowserPage usam as APIs públicas do pacote. Os testes estáticos foram
+  atualizados para verificar a implementação canônica e a compatibilidade.
+Verificação: `python -m unittest discover -s tests` passou com 270 testes e 7
+  pulados; `python -m compileall -q .` passou. PySide6 não está instalado, então
+  a importação real de Qt, a interface Windows e os codecs de vídeo continuam sem
+  validação neste ambiente. A extração restante de BrowserWindow permanece pendente.
+
+[2026-11-10] Alinhados os imports públicos da barra e conferida a suíte final
+Arquivos alterados: browser.py, _BROWSER_/page.py,
+  _APP_/barra_direita_tools/__init__.py,
+  _APP_/barra_direita_tools/inspector.py, testes de API do pacote,
+  PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt, README.md e
+  nucleo/_DOC_PROJETO.txt.
+Escopo: A janela agora obtém ExplorerTab pela API pública do pacote lateral, e
+  BrowserPage obtém dele o marcador de seleção do Inspetor. Os caminhos antigos
+  permanecem disponíveis; as implementações-base de ExplorerTab e
+  PageInspectorDock ainda não foram movidas. browser.py ainda contém BrowserWindow,
+  portanto a refatoração geral não está concluída.
+Verificação: `python -m unittest discover -s tests` passou com 270 testes e 7
+  pulados; `python -m compileall -q .` passou. PySide6 não está instalado, então
+  testes Qt, interface Windows e reprodução real de vídeo continuam pendentes.
+
+[2026-11-10] Extraídos ciclo de janelas e páginas iniciais; corrigidos testes de wiring
+Arquivos alterados: _BROWSER_/controller.py, browser.py, testes de wiring,
+  PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt, README.md,
+  nucleo/_DOC_PROJETO.txt e nucleo/_ULTIMOS_FIX.txt.
+Escopo: Geração das páginas iniciais, abertura/fechamento de janelas e
+  persistência/restauração de sessão agora ficam em mixins de controller.py.
+  BrowserController ainda permanece em browser.py com inicialização e configuração
+  de perfis/temas/bloqueador; a refatoração geral continua parcial. Os testes
+  estáticos foram ajustados para localizar os métodos nos módulos que agora os
+  implementam. A API pública importada por main.py foi preservada.
+Verificação: 265 testes passaram, 7 foram pulados; compileall passou. PySide6 não
+  está instalado neste ambiente: importação Qt, interface e validação Windows
+  continuam pendentes, inclusive reprodução real dos codecs de vídeo.
+
+[2026-11-10] Separados navegação, abas e ferramentas locais do navegador
+Arquivos alterados: _BROWSER_/window_tabs.py, _BROWSER_/window_tools.py,
+  _BROWSER_/window_navigation.py, _APP_/barra_direita_tools/performance.py,
+  _APP_/performance_panel.py, browser.py, plano e testes.
+Escopo: Criação, seleção, sessão e encerramento de abas passaram para
+  BrowserWindowTabsMixin. Endereço, sugestões, busca e navegação passaram para
+  BrowserWindowNavigationMixin. Explorador, inspeção da pasta de dados, prévia
+  local e limpeza de cache passaram para BrowserWindowToolsMixin. PerformancePanel
+  ficou com implementação única no pacote da barra; o caminho antigo só reexporta.
+  A API pública em browser.py e main.py foi preservada. Ainda faltam extrair
+  BrowserController, histórico/favoritos/downloads e migrar os painéis restantes.
+Verificação: 262 testes passaram, 7 foram pulados; compileall passou. PySide6 não
+  está instalado neste ambiente, então importação Qt, interface e validação
+  Windows não foram executadas. O aviso nativo 0x8001010d não foi alterado sem
+  reprodução nem uma pilha que identifique a causa.
 
 [2026-11-10] Extraídos módulos da página e coordenador da barra direita
 Arquivos alterados: _BROWSER_/__init__.py, _BROWSER_/page.py,
@@ -1070,3 +1315,208 @@ Estado: browser.py ainda tem cerca de 4.120 linhas; o controlador, a janela e os
   grupos de abas/navegação/painéis precisam de extração adicional.
 
 ════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-10] Extraído BrowserController para o pacote do navegador
+Arquivos alterados: _BROWSER_/controller.py, _BROWSER_/__init__.py, browser.py,
+  testes de ciclo do controlador e autenticação/popups, README.md,
+  PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt e nucleo/_DOC_PROJETO.txt.
+Escopo: BrowserController agora tem implementação canônica em
+  _BROWSER_/controller.py, incluindo criação do perfil, tema, bloqueador,
+  armazenamento, páginas iniciais, sessões e ciclo de janelas. browser.py
+  continua exportando BrowserController para manter a compatibilidade com main.py.
+Verificação: 265 testes passaram, 7 foram pulados; compileall passou. A interface
+  não foi aberta porque PySide6 não está instalado neste ambiente.
+Estado: ainda falta reduzir browser.py, organizar os componentes restantes da
+  barra direita e validar a interface e os codecs no Windows.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-10] Publicados pontos de entrada para ferramentas laterais
+Arquivos alterados: _APP_/barra_direita_tools/explorer_tab.py,
+  _APP_/barra_direita_tools/inspector.py, _APP_/barra_direita_tools/__init__.py,
+  _APP_/barra_direita_tools/manager.py, _BROWSER_/window_tools.py,
+  _BROWSER_/window_tabs.py, testes da API do pacote, README.md,
+  PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt e nucleo/_DOC_PROJETO.txt.
+Escopo: o pacote lateral exporta ExplorerTab e PageInspectorDock, e o manager usa
+  o ponto de entrada do pacote para o Inspetor. As implementações-base continuam
+  nos módulos antigos para preservar compatibilidade; a migração canônica ainda
+  está pendente.
+Verificação: 268 testes passaram, 7 foram pulados; compileall passou. PySide6 não
+  está instalado, então a interface Qt não foi iniciada.
+Estado: ainda falta concluir a migração interna das duas ferramentas, reduzir
+  browser.py e validar a janela e codecs no Windows.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Removida a aba inicial extra ao restaurar a sessão
+Arquivos alterados: browser.py, testes de abas, nucleo/_DOC_PROJETO.txt,
+  nucleo/_ULTIMOS_FIX.txt.
+Escopo: Ao iniciar com abas HTTP(S) salvas, o navegador agora restaura somente
+  essas abas, sem acrescentar a página inicial como primeira aba. Quando não há
+  URLs salvas, a página inicial continua sendo aberta normalmente.
+Verificação: 9 testes de abas e 13 testes de armazenamento passaram;
+  py_compile passou. PySide6 não está instalado, então a interface Qt não foi
+  iniciada neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Arredondados os cantos das abas
+Arquivos alterados: _CONFIGURA_/theme_engine.py, testes de tema.
+Escopo: Abas agora usam o raio já definido para os controles do tema e têm um
+  pequeno espaço lateral para deixar os cantos visíveis. Temas com raio zero,
+  como o Retrô 16-bit, continuam quadrados intencionalmente.
+Verificação: 7 testes de tema passaram; py_compile e conferência do CSS gerado
+  para os temas mínimo e Retrô 16-bit passaram. A interface Qt não foi aberta
+  porque PySide6 não está instalado neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Fechadas abas temporárias de download e restaurado o foco
+Arquivos alterados: _BROWSER_/page.py, _BROWSER_/window_tabs.py,
+  _BROWSER_/controller_downloads.py, testes de downloads,
+  nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: A aba temporária de um download agora fecha ao aceitar ou cancelar o
+  diálogo de salvamento. Depois do fechamento, o navegador seleciona a aba que
+  abriu o link, não uma aba vizinha escolhida pela posição.
+Verificação: 7 testes de downloads, 3 de pop-ups e 9 de abas passaram;
+  py_compile passou. PySide6 não está instalado, então a interface Qt não foi
+  aberta neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Removidas linhas extras e configurado o estilo das bordas das abas
+Arquivos alterados: _CONFIGURA_/temas.py, _CONFIGURA_/theme_engine.py,
+  _CONFIGURA_/__init__.py, _APP_/theme_editor.py, testes de tema,
+  nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: O painel mantém as laterais, sem linhas superior e inferior, removendo
+  também a linha acima dos favoritos. O tema personalizado oferece bordas de aba
+  sólidas, pontilhadas ou pontilhadas com base inferior sólida, ao lado de
+  “Fundo do modo anônimo”.
+Verificação: 8 testes de tema e 28 testes de interface passaram; py_compile e
+  conferência das três opções geradas passaram. PySide6 não está instalado,
+  então a janela Qt não foi aberta neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Removida a borda superior das abas e aplicado o estilo globalmente
+Arquivos alterados: _CONFIGURA_/theme_engine.py, _CONFIGURA_/__init__.py,
+  testes de tema e aplicação, nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: Agora a borda de cima de cada aba fica removida, mantendo as laterais e
+  a borda inferior; a área do painel continua sem linha acima dos favoritos.
+  A opção sólida/pontilhada/pontilhada com base sólida também é aplicada quando
+  um tema pronto está selecionado e reaplicada em todas as janelas abertas.
+Verificação: 277 testes passaram, 7 foram pulados; py_compile e geração das três
+  opções para os temas pronto e personalizado passaram. PySide6 não está
+  instalado, então a interface Qt não pôde ser conferida visualmente aqui.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Movida a divisória para baixo das abas e restaurado seu contorno
+Arquivos alterados: _CONFIGURA_/theme_engine.py, _CONFIGURA_/temas.py,
+  _CONFIGURA_/__init__.py, _APP_/theme_editor.py, testes de tema e aplicação,
+  nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: O contorno individual das abas voltou ao normal. A linha abaixo da barra
+  de navegação foi removida e a divisória horizontal passou para abaixo das abas.
+  A configuração agora controla as divisórias horizontais e verticais, inclusive
+  a lateral da barra direita. Configurações antigas de estilo foram migradas.
+Verificação: 277 testes passaram, 7 foram pulados; py_compile e geração dos três
+  estilos nos temas normal, retrô, personalizado e anônimo passaram. PySide6 não
+  está instalado, então a interface Qt não pôde ser conferida visualmente aqui.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Aplicado o estilo só à aba ativa e mantidos links na mesma aba
+Arquivos alterados: _CONFIGURA_/theme_engine.py, _CONFIGURA_/temas.py,
+  _CONFIGURA_/__init__.py, _APP_/theme_editor.py, _APP_/startpage.py,
+  testes de tema/Início/abas, nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: Só a aba selecionada exibe o padrão escolhido; abas inativas ficam sem
+  contorno. Foram adicionados traço-ponto, ponto-ponto-traço, dupla e estilos de
+  relevo, além da tracejada. Cartões de favoritos e recentes na página Início
+  agora navegam na própria aba; o botão + continua abrindo uma nova aba Início.
+Verificação: 277 testes passaram, 7 foram pulados; py_compile e geração dos estilos
+  passaram. PySide6 não está instalado, então não foi possível abrir a interface
+  para conferir visualmente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Editado o favorito pela estrela e espaçada a lista de arquivos
+Arquivos alterados: _APP_/barra_direita_tools/dialogs.py, _BROWSER_/window_history.py,
+  _APPDATA_/storage.py, browser.py, _ULTILIDADES_/explorer.py,
+  _CONFIGURA_/theme_engine.py, textos e testes.
+Escopo: A estrela abre um formulário com nome e endereço preenchidos e editáveis.
+  Salvar atualiza o favorito, inclusive quando o endereço muda; clicar na estrela
+  de um favorito existente edita em vez de removê-lo. A lista do Explorer passou
+  a usar um único fundo e mais espaço vertical entre os arquivos.
+Verificação: 282 testes passaram, 7 foram pulados; py_compile passou. PySide6 não
+  está instalado, então a interface Qt não pôde ser conferida visualmente aqui.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Escurecida a aba temporária e agrupados os locais do Explorer
+Arquivos alterados: _BROWSER_/window_tabs.py, _ULTILIDADES_/explorer.py,
+  _CONFIGURA_/theme_engine.py, testes, nucleo/_DOC_PROJETO.txt e memória do projeto.
+Escopo: A aba em branco necessária durante downloads agora usa o fundo do tema e
+  continua fechando ao salvar/cancelar. A coluna de locais não tem mais linha em
+  cada atalho; os grupos Início/Área de Trabalho, Documentos, downloads/mídias e
+  computador/unidades ficam separados por no máximo três divisórias.
+Verificação: 284 testes passaram, 7 foram pulados; compilação Python e
+  git diff --check passaram. PySide6 não está instalado, então a interface não
+  pôde ser conferida visualmente neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Trouxe os pop-ups de autenticação para a frente
+Arquivos alterados: _BROWSER_/window_tabs.py, testes, nucleo/_DOC_PROJETO.txt
+  e memória do projeto.
+Escopo: O navegador já recebia solicitações de pop-up, mas as janelas de login
+  eram apenas mostradas sem serem trazidas para a frente nem receberem foco. Agora
+  a página usa o mesmo perfil da origem, recebe o fundo do tema e ganha foco ao
+  abrir a janela.
+Verificação: 284 testes passaram, 7 foram pulados; py_compile e git diff --check
+  passaram. PySide6 não está instalado, então a janela Qt não pôde ser testada
+  visualmente neste ambiente.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Investigada a falha de login social no Pinterest
+Arquivos alterados: nucleo/_DOC_ERROS_BUGS.txt e memória do projeto.
+Escopo: Os logs mostram que o botão Google falha no FedCM; esse fluxo mediado
+  pelo navegador é diferente dos pop-ups web já suportados. A política OAuth do
+  Google não permite autenticação dentro de user-agents embutidos. Não há uma
+  correção genérica segura dentro do QtWebEngine; abrir o site no navegador do
+  sistema mantém a sessão fora do hen-Nave. User-Agent não foi falsificado nem
+  as proteções foram reduzidas. A Meta documenta login por redirecionamento em
+  WebView para apps desktop, mas isso não valida automaticamente o fluxo de cada
+  site; autenticação precisa ser avaliada por provedor e por site.
+Verificação: 11 testes existentes de pop-ups e downloads passaram. PySide6 não
+  está instalado neste ambiente; a interface e o fluxo FedCM não foram testados
+  ao vivo. Os erros de DNS/yt-dlp, 404, psutil e banco fechado não explicam o
+  login social.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-13] Adicionada alternativa para sites que exigem login externo
+Arquivos alterados: _BROWSER_/window_navigation.py, _BROWSER_/window_menus.py,
+  _BROWSER_/window_tabs.py, _CONFIGURA_/__init__.py, testes e documentação.
+Escopo: O menu principal agora oferece “Abrir página em navegador externo” para
+  páginas HTTP(S). No Windows, abre no Edge mesmo se o hen-Nave for o navegador
+  padrão; em outros sistemas, usa o navegador padrão. A sessão não é transferida.
+  Em modo anônimo, pede confirmação antes de enviar a URL ao navegador externo.
+Verificação: 288 testes passaram, 7 foram pulados; compileall e git diff --check
+  passaram. PySide6 não está instalado, então a ação ainda não foi testada
+  visualmente no Windows.
+
+════════════════════════════════════════════════════════════════════════════════
+
+[2026-11-19] Reunida a IA e adicionado preenchimento assistido de campos
+Arquivos alterados: _IA_/, browser.py, _APP_/barra_direita_tools/,
+  _BROWSER_/window_layout.py, _BROWSER_/window_tabs.py, _CONFIGURA_/__init__.py,
+  README.md, nucleo/_DOC_PROJETO.txt e testes.
+Escopo: Os módulos próprios da IA foram reunidos em _IA_. O contexto da página
+  agora inclui texto visível e rótulos/tipos de campos, sem coletar valores atuais.
+  A pessoa pode escolher um campo de texto e confirmar a inserção da resposta;
+  o navegador não envia o formulário nem aciona curtidas/publicações.
+Verificação: 56 testes direcionados passaram e compileall/git diff --check
+  passaram. A suíte total executou 317 testes, com um erro no teste do Explorador
+  (_FakeTabs sem is_pinned) e 17 testes pulados. PySide6 não está instalado, então
+  a interação Qt não foi testada visualmente.

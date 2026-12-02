@@ -1,3 +1,4 @@
+# 📁 tests/test_security_tools_wiring.py
 import ast
 from pathlib import Path
 import unittest
@@ -136,6 +137,18 @@ class SecurityToolsWiringTests(unittest.TestCase):
         configured_keys = {
             ast.literal_eval(key) for key in ui_assignment.value.keys
         }
+        configured_keys.update(
+            ast.literal_eval(key)
+            for node in ast.walk(config_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "TEXTO_UI"
+            and node.func.attr == "update"
+            and node.args
+            and isinstance(node.args[0], ast.Dict)
+            for key in node.args[0].keys
+        )
         used_keys = set()
         for path in PROJECT_ROOT.rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"))

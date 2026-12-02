@@ -1,3 +1,4 @@
+# 📁 tests/test_startpage.py
 import base64
 import unittest
 
@@ -12,15 +13,13 @@ class StartPageTests(unittest.TestCase):
         else:
             self.assertIn('class="brand-mark"', page)
 
-    def test_home_search_uses_the_local_page_and_cards_open_in_new_tabs(self):
+    def test_home_cards_open_in_the_current_tab(self):
         page = generate_start_page(
             recent=[{"url": "https://example.com/", "title": "Exemplo"}]
         )
         self.assertIn('<form class="search" method="get">', page)
-        self.assertIn(
-            'href="https://example.com/" target="_blank" rel="noopener noreferrer"',
-            page,
-        )
+        self.assertIn('href="https://example.com/"', page)
+        self.assertNotIn('target="_blank"', page)
 
     def test_cards_show_saved_favicon_and_fallback_to_domain_initial(self):
         png = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode("ascii")

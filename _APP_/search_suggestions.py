@@ -1,3 +1,4 @@
+# 📁 _APP_/search_suggestions.py
 """Qt bridge and non-blocking network requests for search suggestions."""
 
 from __future__ import annotations

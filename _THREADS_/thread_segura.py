@@ -1,4 +1,4 @@
-# _THREADS_/thread_segura.py
+# 📁 _THREADS_/thread_segura.py
 """
 ThreadSegura — Base class obrigatória para TODAS as QThreads do projeto.
 

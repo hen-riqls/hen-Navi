@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/url_schemes.py
 """Registro dos esquemas próprios do navegador antes de QApplication."""
 
 from _CONFIGURA_ import ESQUEMA_INTERNO

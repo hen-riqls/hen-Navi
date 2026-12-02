@@ -1,4 +1,4 @@
-# _THREADS_/__init__.py
+# 📁 _THREADS_/__init__.py
 """
 Gerenciamento central de threads do projeto.
 

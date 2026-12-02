@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/browser_downloads.py
 """Painel de downloads comuns iniciados pelo navegador."""
 
 from __future__ import annotations

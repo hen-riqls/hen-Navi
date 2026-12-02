@@ -1,4 +1,4 @@
-# main.py — Ponto de entrada do projeto
+# main.py
 """
 Responsabilidades ÚNICAS deste arquivo (nesta ordem):
   1. Garantir que o diretório do projeto está no sys.path

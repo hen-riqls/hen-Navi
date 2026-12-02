@@ -1,4 +1,4 @@
-# _APP_/main_window.py
+# 📁 _APP_/main_window.py
 """Janela principal do navegador integrada ao template PySide6."""
 
 import os

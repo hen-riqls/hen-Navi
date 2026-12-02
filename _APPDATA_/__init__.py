@@ -1,4 +1,4 @@
-# _APPDATA_/__init__.py
+# 📁 _APPDATA_/__init__.py
 """
 Ponto de entrada público do módulo AppData.
 

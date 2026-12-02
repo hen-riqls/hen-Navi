@@ -1,11 +1,16 @@
+# 📁 _CONFIGURA_/theme_engine.py
 """Gera estilos Qt e CSS da página inicial a partir dos temas configurados."""
 
 import re
 from collections.abc import Mapping
 
 from _CONFIGURA_.temas import (
+    CHAVE_BORDA_LAYOUT,
+    CHAVE_BORDA_LAYOUT_LEGADA,
     CHAVES_CORES_PERSONALIZADAS,
     CHAVES_FONTES_PERSONALIZADAS,
+    CHAVES_OPCOES_PERSONALIZADAS,
+    ESTILOS_BORDAS_LAYOUT,
     LIMITES_METRICAS_PERSONALIZADAS,
     TEMAS,
     TEMA_PADRAO,
@@ -42,6 +47,16 @@ def normalizar_tema_personalizado(values: object) -> dict[str, str | int]:
             and not isinstance(value, bool)
             and minimum <= value <= maximum
         ):
+            normalized[key] = value
+
+    for key in CHAVES_OPCOES_PERSONALIZADAS:
+        if key in values:
+            value = values[key]
+        elif key == CHAVE_BORDA_LAYOUT:
+            value = values.get(CHAVE_BORDA_LAYOUT_LEGADA)
+        else:
+            value = None
+        if value in ESTILOS_BORDAS_LAYOUT:
             normalized[key] = value
     return normalized
 
@@ -106,9 +121,13 @@ def obter_tema(
         theme.update(normalizar_tema_personalizado(custom_theme))
         return theme
     try:
-        return TEMAS[selected]
+        theme = dict(TEMAS[selected])
     except KeyError as error:
         raise ValueError(f"Tema desconhecido: {selected}") from error
+    custom_options = normalizar_tema_personalizado(custom_theme)
+    if CHAVE_BORDA_LAYOUT in custom_options:
+        theme[CHAVE_BORDA_LAYOUT] = custom_options[CHAVE_BORDA_LAYOUT]
+    return theme
 
 
 def stylesheet_for_theme(
@@ -119,6 +138,21 @@ def stylesheet_for_theme(
 ) -> str:
     """Produz um stylesheet completo sem depender de Qt."""
     theme = obter_tema(theme_id, custom_theme=custom_theme)
+    selected_border_style = theme[CHAVE_BORDA_LAYOUT]
+    tab_outer_border_style = selected_border_style
+    tab_bottom_border_style = selected_border_style
+    divider_vertical_style = selected_border_style
+    divider_horizontal_style = selected_border_style
+    if selected_border_style == "solid_dotted":
+        tab_outer_border_style = "dotted"
+        tab_bottom_border_style = "solid"
+        divider_vertical_style = "dotted"
+        divider_horizontal_style = "solid"
+    border_width = (
+        max(theme["border_width_px"], 3)
+        if selected_border_style == "double"
+        else theme["border_width_px"]
+    )
     tab_height = max(
         theme["tab_height_px"],
         theme["font_size_px"] + 10,
@@ -128,17 +162,14 @@ def stylesheet_for_theme(
         (
             tab_height
             - theme["font_size_px"]
-            - 2 * theme["border_width_px"]
+            - 2 * border_width
         ) // 2,
     )
     private_rules = ""
     if private:
         private_rules = f'''
-QMainWindow[privateMode="true"] QToolBar {{
-    border-bottom: {theme["border_width_px"]}px solid {theme["private"]};
-}}
 QMainWindow[privateMode="true"] QTabBar::tab:selected {{
-    border-bottom: {theme["border_width_px"]}px solid {theme["private"]};
+    border-bottom: {border_width}px {tab_bottom_border_style} {theme["private"]};
 }}
 QMainWindow[privateMode="true"] QLineEdit#addressBar:focus {{
     border-color: {theme["private"]};
@@ -173,23 +204,29 @@ QLineEdit#addressBar {{
 }}
 QLineEdit#addressBar:focus {{ border-color: {theme["accent"]}; }}
 QTabWidget::pane {{
-    border: {theme["border_width_px"]}px solid {theme["border"]};
+    border-top: {border_width}px {divider_horizontal_style} {theme["border"]};
+    border-right: {border_width}px {divider_vertical_style} {theme["border"]};
+    border-bottom: none;
+    border-left: {border_width}px {divider_vertical_style} {theme["border"]};
 }}
 QTabBar::tab {{
     background: {theme["background"]};
     color: {theme["text_secondary"]};
     padding: {tab_vertical_padding}px {theme["spacing_px"] * 2}px;
-    border: {theme["border_width_px"]}px solid {theme["border"]};
+    border: none;
+    border-radius: {theme["control_radius_px"]}px;
+    margin: 0 2px;
 }}
 QTabBar::tab:selected {{
     background: {theme["surface"]};
     color: {theme["text"]};
-    border-bottom: {theme["border_width_px"]}px solid {theme["accent"]};
+    border: {border_width}px {tab_outer_border_style} {theme["border"]};
+    border-bottom: {border_width}px {tab_bottom_border_style} {theme["accent"]};
 }}
 QTabBar::tab:hover {{ background: {theme["surface_alt"]}; }}
 QToolBar {{
     background: {theme["surface"]};
-    border-bottom: {theme["border_width_px"]}px solid {theme["border"]};
+    border-bottom: none;
     spacing: {theme["spacing_px"]}px;
     padding: {theme["spacing_px"]}px;
 }}
@@ -201,7 +238,7 @@ QToolBar#navigationToolbar::separator {{
 }}
 QToolBar#browserSidebarToolbar {{
     background: {theme["background"]};
-    border-left: {theme["border_width_px"]}px solid {theme["border"]};
+    border-left: {border_width}px {divider_vertical_style} {theme["border"]};
     border-top: none;
     border-right: none;
     border-bottom: none;
@@ -246,7 +283,7 @@ QToolButton#closeWindowButton:hover {{
 }}
 QWidget#sidePanelContainer {{
     background: {theme["background"]};
-    border-left: {theme["border_width_px"]}px solid {theme["border"]};
+    border-left: {border_width}px {divider_vertical_style} {theme["border"]};
 }}
 QWidget#sidePanelTabsInset {{ background: {theme["background"]}; }}
 QWidget#sidePanelHeader {{
@@ -382,6 +419,10 @@ QListWidget#explorerPlaces {{
     border: {theme["border_width_px"]}px solid {theme["border"]};
     border-radius: {theme["control_radius_px"]}px;
 }}
+QListWidget#explorerPlaces::item {{
+    padding: {theme["spacing_px"]}px;
+    border-bottom: none;
+}}
 QListWidget#explorerPlaces::item:selected {{
     background: {theme["accent_active"]};
     color: {theme["text"]};
@@ -411,10 +452,13 @@ QLabel#explorerPreviewImage {{
 QLabel#explorerPreviewDetails {{ color: {theme["text"]}; }}
 QTreeView#explorerFileView {{
     background: {theme["field"]};
-    alternate-background-color: {theme["background"]};
+    alternate-background-color: {theme["field"]};
     color: {theme["text"]};
     border: {theme["border_width_px"]}px solid {theme["border"]};
     border-radius: {theme["control_radius_px"]}px;
+}}
+QTreeView#explorerFileView::item {{
+    padding: 6px 8px;
 }}
 QTreeView#explorerFileView::item:selected {{
     background: {theme["accent_active"]};

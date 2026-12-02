@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/performance.py
 """Painel local para acompanhar recursos e tempos do hen-Nave."""
 
 from PySide6.QtCore import QTimer

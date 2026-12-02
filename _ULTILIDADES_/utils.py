@@ -1,3 +1,4 @@
+# 📁 _ULTILIDADES_/utils.py
 """Validação e resolução do texto digitado na barra de endereço."""
 
 from __future__ import annotations

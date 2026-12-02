@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/ai_provider_store.py
 """Persistência de conexões de IA sem armazenar credenciais em arquivos."""
 
 from __future__ import annotations

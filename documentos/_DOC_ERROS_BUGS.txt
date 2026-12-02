@@ -1,3 +1,4 @@
+# 📁 documentos/_DOC_ERROS_BUGS.txt
 ════════════════════════════════════════════════════════════════════════════════
   REGISTRO DE ERROS E BUGS
 ════════════════════════════════════════════════════════════════════════════════
@@ -9,6 +10,35 @@ Formato:
   Como reproduzir:
   Causa suspeita:
   Solução / workaround:
+
+────────────────────────────────────────────────────────────────────────────────
+
+[LOGIN-SOCIAL-QTWEBENGINE] STATUS: INVESTIGANDO
+Data descoberta: 2026-11-13
+Descrição: No Pinterest, clicar em “Continue with Google” não inicia o login
+  dentro do hen-Nave. A captura mostra o formulário de cadastro aberto; os logs
+  registram falhas repetidas `GSI_LOGGER: FedCM get() rejects with NetworkError:
+  Error retrieving a token`.
+Causa identificada: O site usa o fluxo de identidade mediado pelo navegador
+  (FedCM), não necessariamente uma janela `window.open`. O handler de pop-ups do
+  hen-Nave já cria janelas web separadas com o mesmo perfil, mas não controla a
+  interface FedCM. A política OAuth do Google proíbe que um aplicativo direcione
+  uma autorização para um user-agent embutido sob seu controle; isso, isoladamente,
+  não comprova que todo fluxo web FedCM dentro do QtWebEngine seja proibido. Os
+  logs confirmam a falha FedCM, mas não determinam sua causa nem a compatibilidade
+  do Chromium incluído no build Windows.
+Status / alternativa: Não falsificar User-Agent nem desativar proteções para
+  forçar um fluxo legado. “Abrir página em navegador externo” é uma alternativa
+  manual, não uma correção do login interno e não deve ser requisito para acessar
+  Google. Atualmente, no Windows, essa ação abre o Microsoft Edge; a sessão fica
+  nele. O projeto aceita PySide6 >= 6.8, mas não fixa a versão exata do QtWebEngine;
+  validar o build real antes de concluir que o motor precisa ser trocado. A
+  documentação da Meta descreve login por redirecionamento em WebView para apps
+  desktop; isso não comprova o funcionamento de todos os sites com login Facebook.
+Verificação: Testes de pop-ups, abertura externa e menus passaram. PySide6 não
+  está instalado neste ambiente, então a interface real e o FedCM não puderam ser
+  reproduzidos aqui. Outros erros do log (DNS/yt-dlp, 404, memória do psutil e
+  banco fechado no encerramento) não explicam esta falha de autenticação.
 
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -163,6 +193,25 @@ Verificação: A mensagem permanece apenas no CRASH_NATIVO idêntico às captura
   anteriores; o LOG_GERAL validado não registra nova resposta 404. Sem a URL de
   uma ocorrência nova, não há erro atual do navegador a corrigir.
 
+[PERFORMANCE-ABERTURA-FLUENCIA] STATUS: INVESTIGANDO
+Data descoberta: 2026-11-10
+Descrição: O usuário informou que a janela abre, mas demora, trava e pisca.
+  O LOG_GERAL recente marcou a janela exibida em 16806 ms; as primeiras
+  navegações local/web duraram 13587/21094 ms, enquanto as seguintes foram
+  menores. O log não captura quadros perdidos nem identifica as páginas.
+Causa suspeita: A interface criava uma view WebEngine de DevTools escondida
+  durante a inicialização, mesmo sem o usuário abrir o painel. Isso era trabalho
+  inicial evitável, mas as medições não provam que seja a única causa da demora
+  nem da cintilação.
+Solução aplicada: A view de DevTools agora é criada apenas quando o painel é
+  aberto pela primeira vez. A leitura periódica de CPU/RAM e rede também roda
+  em tarefa de pool, fora da thread visual. Testes verificam os dois fluxos.
+Verificação: 274 testes passaram, 7 foram pulados e compileall passou. O log
+  registra `0x8001010d` depois de mostrar a janela e continua registrando
+  navegações; não há evidência de encerramento nesse trecho. Cintilação e
+  fluidez precisam ser verificadas no Windows após sincronizar esta alteração.
+  Não declarar a causa visual resolvida sem essa confirmação.
+
 [PERFORMANCE-WINERROR-1455] STATUS: CORREÇÃO APLICADA; PAINEL VALIDADO NO WINDOWS
 Data descoberta: 2026-11-10
 Descrição: A atualização do painel de desempenho falhou durante a enumeração
@@ -207,6 +256,15 @@ Nova sessão: O aviso voltou a aparecer em 11:24:38, e o LOG_GERAL continuou
   impacto funcional observado nos testes relatados; a origem COM/Qt ainda não foi
   identificada. O filtro que ignorava a exceção foi removido para não mascarar
   falhas reais.
+Atualização 2026-11-10: No log mais recente, o evento ocorre após a janela ser
+  exibida e o processo continua registrando navegações. O relato de cintilação
+  não pode ser correlacionado ao evento apenas com esse log; a origem permanece
+  desconhecida e não foi aplicado filtro para suprimi-lo.
+Atualização 2026-11-16: O novo log mostra o evento enquanto uma tarefa do hen-Tube
+  importa o yt-dlp e o módulo ElementTree no worker. A aplicação continuou
+  registrando navegações e outra tarefa depois do aviso. Isso restringe o
+  contexto observado, mas não identifica a causa nem prova que o aviso explique
+  falhas de reprodução.
 
 [WEBGPU-CONTEXT] STATUS: INVESTIGANDO
 Data descoberta: 2026-11-10
@@ -222,3 +280,17 @@ Verificação: O aviso aparece no log anexado; o estado gráfico real não foi m
   disponível nem se toda a renderização usa aceleração de hardware.
 
 ════════════════════════════════════════════════════════════════════════════════
+
+
+
+
+
+ULTIMO CONTEXTO====
+'''Mano, você tem que dar um jeito de arrumar isso aí. O log está aqui, pelo amor de Deus. Pesquisa na internet, uma coisa simples dessa não funciona? Puta que pariu.
+
+Gratuito
+Entendi. Vou ler o log anexado e seguir o erro que ele mostrar para investigar o login dentro do hen-Nave — sem presumir que abrir o Edge resolva.
+
+O log trouxe dois pontos concretos: o Pinterest tenta FedCM e também recebe requestStorageAccess: Permission denied. Vou rastrear como o hen-Nave configura cookies/permissões e conferir o que essa versão do QtWebEngine permite.
+
+'''

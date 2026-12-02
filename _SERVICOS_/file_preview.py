@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/file_preview.py
 """Detecção e leitura limitada para prévias locais, somente leitura."""
 
 from __future__ import annotations

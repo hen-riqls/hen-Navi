@@ -1,3 +1,4 @@
+# 📁 tests/test_thread_segura.py
 import unittest
 from unittest.mock import patch
 

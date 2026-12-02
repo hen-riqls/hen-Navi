@@ -1,3 +1,4 @@
+# 📁 _ULTILIDADES_/site_utils.py
 """Normalização de hosts usados pelo bloqueador e pelas anotações por site."""
 
 from __future__ import annotations

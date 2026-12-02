@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/sidebar.py
 """Barra vertical de ações da página, ferramentas e manutenção."""
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from _ULTILIDADES_.icones import (
     ico_traduzir,
     ico_video_download,
 )
+from .download_indicator import DownloadProgressToolButton
 
 
 class RightToolsSidebar(QToolBar):
@@ -151,9 +153,15 @@ class RightToolsSidebar(QToolBar):
         icon_size: int | None = None,
         button_size: int | None = None,
         at_top: bool = False,
+        progress_indicator: bool = False,
     ) -> QToolButton:
         """Exibe uma ação existente sem criar outra conexão ou comando."""
-        button = QToolButton(self)
+        button_class = (
+            DownloadProgressToolButton
+            if progress_indicator
+            else QToolButton
+        )
+        button = button_class(self)
         button.setObjectName(object_name)
         button.setDefaultAction(action)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
@@ -164,6 +172,8 @@ class RightToolsSidebar(QToolBar):
         button.setAccessibleName(action.text())
         button.setToolTip(action.toolTip())
         button.setAutoRaise(True)
+        if progress_indicator:
+            button.set_download_progress(0, 0, 0)
         if at_top and self.actions():
             self.insertWidget(self.actions()[0], button)
         else:

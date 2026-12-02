@@ -1,3 +1,4 @@
+# 📁 _APP_/startpage.py
 """Geração segura da página inicial HTML local do hen-Nave."""
 
 from __future__ import annotations
@@ -117,7 +118,7 @@ def _card(item: dict, index: int) -> str:
         else initial
     )
     return (
-        f'<a class="card" href="{safe_url}" target="_blank" rel="noopener noreferrer">'
+        f'<a class="card" href="{safe_url}">'
         f'<span class="letter" style="background:{color}">{badge_content}</span>'
         f'<span class="card-copy"><span class="name">{safe_title}</span>'
         f'<span class="domain">{safe_domain}</span></span></a>'

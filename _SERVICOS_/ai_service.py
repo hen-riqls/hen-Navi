@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/ai_service.py
 """Cliente HTTP enxuto para Ollama e APIs OpenAI-compatible."""
 
 from __future__ import annotations

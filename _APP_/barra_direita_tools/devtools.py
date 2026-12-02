@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/devtools.py
 """Painel DevTools ligado somente à página selecionada."""
 
 from __future__ import annotations

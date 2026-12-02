@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/dialogs.py
 """Diálogos de histórico e favoritos."""
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from _CONFIGURA_ import (
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QDialog,
+    QDialogButtonBox,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -22,7 +25,85 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
 )
-from _ULTILIDADES_.popups import popup_pergunta
+from _ULTILIDADES_.popups import popup_aviso, popup_pergunta
+from _ULTILIDADES_.utils import is_http_url
+
+
+class FavoriteEditorDialog(QDialog):
+    """Edita o nome e o endereço antes de salvar um favorito."""
+
+    def __init__(
+        self,
+        url: str,
+        title: str,
+        *,
+        editing: bool = False,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle(
+            TEXTO_UI[
+                "favorite_editor_edit_title"
+                if editing
+                else "favorite_editor_save_title"
+            ]
+        )
+        self.setMinimumWidth(460)
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.name_input = QLineEdit(title, self)
+        self.name_input.setObjectName("favoriteNameInput")
+        self.name_input.setAccessibleName(TEXTO_UI["favorite_editor_name"])
+        self.url_input = QLineEdit(url, self)
+        self.url_input.setObjectName("favoriteUrlInput")
+        self.url_input.setAccessibleName(TEXTO_UI["favorite_editor_url"])
+        self.url_input.setClearButtonEnabled(True)
+        form.addRow(TEXTO_UI["favorite_editor_name"], self.name_input)
+        form.addRow(TEXTO_UI["favorite_editor_url"], self.url_input)
+        layout.addLayout(form)
+
+        self.button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel,
+            parent=self,
+        )
+        self.save_button = self.button_box.button(
+            QDialogButtonBox.StandardButton.Save
+        )
+        self.save_button.setText(TEXTO_UI["favorite_editor_save_button"])
+        self.save_button.setObjectName("favoriteEditorSaveButton")
+        self.button_box.button(
+            QDialogButtonBox.StandardButton.Cancel
+        ).setText(TEXTO_UI["cancel"])
+        self.button_box.accepted.connect(self._accept_if_valid)
+        self.button_box.rejected.connect(self.reject)
+        layout.addWidget(self.button_box)
+
+    def values(self) -> tuple[str, str]:
+        """Retorna endereço e nome já sem espaços nas extremidades."""
+        return self.url_input.text().strip(), self.name_input.text().strip()
+
+    def _accept_if_valid(self):
+        url, title = self.values()
+        if not title:
+            popup_aviso(
+                TEXTO_UI["favorite_editor_save_title"],
+                TEXTO_UI["favorite_editor_name_required"],
+                self,
+            )
+            self.name_input.setFocus()
+            return
+        if not is_http_url(url):
+            popup_aviso(
+                TEXTO_UI["favorite_editor_save_title"],
+                TEXTO_UI["favorite_editor_url_invalid"],
+                self,
+            )
+            self.url_input.setFocus()
+            self.url_input.selectAll()
+            return
+        self.accept()
 
 
 class HistoryDialog(QDialog):

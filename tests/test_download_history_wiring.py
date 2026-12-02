@@ -1,3 +1,4 @@
+# 📁 tests/test_download_history_wiring.py
 import ast
 import unittest
 from pathlib import Path
@@ -8,16 +9,22 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 class DownloadHistoryWiringTests(unittest.TestCase):
     def test_download_start_status_timeout_is_imported_and_configured(self):
-        browser_source = (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+        downloads_source = (
+            PROJECT_ROOT / "_BROWSER_" / "controller_downloads.py"
+        ).read_text(encoding="utf-8")
         config_source = (
             PROJECT_ROOT / "_CONFIGURA_" / "__init__.py"
         ).read_text(encoding="utf-8")
-        self.assertIn("STATUS_DOWNLOAD_INICIO_MS,", browser_source)
+        self.assertIn("STATUS_DOWNLOAD_INICIO_MS,", downloads_source)
         self.assertIn("STATUS_DOWNLOAD_INICIO_MS = 5000", config_source)
 
     def test_download_history_uses_shared_panel_and_embedded_sidebar_action(self):
         source = (
             (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "controller_downloads.py"
+            ).read_text(encoding="utf-8")
             + "\n"
             + (
                 PROJECT_ROOT
@@ -28,6 +35,14 @@ class DownloadHistoryWiringTests(unittest.TestCase):
             + "\n"
             + (
                 PROJECT_ROOT / "_BROWSER_" / "window_panels.py"
+            ).read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "window_layout.py"
+            ).read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "window_menus.py"
             ).read_text(encoding="utf-8")
         )
         sidebar_source = (
@@ -59,12 +74,21 @@ class DownloadHistoryWiringTests(unittest.TestCase):
         self.assertIn('"downloads": (', source)
         self.assertIn("self.toggle_browser_downloads", source)
         self.assertIn('self._toggle_side_panel("downloads")', source)
+        self.assertIn("progress_indicator=True", source)
         self.assertIn("ico_video_download()", source)
         self.assertIn("ico_downloads()", source)
 
     def test_normal_downloads_are_persisted_and_private_ones_stay_in_memory(self):
         source = (
             (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "window_menus.py"
+            ).read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "controller_downloads.py"
+            ).read_text(encoding="utf-8")
             + "\n"
             + (
                 PROJECT_ROOT
@@ -87,14 +111,16 @@ class DownloadHistoryWiringTests(unittest.TestCase):
             source,
         )
 
-    def test_only_accepted_popup_downloads_close_their_source_tab(self):
-        source = (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+    def test_popup_download_tabs_close_and_restore_the_opening_tab(self):
+        source = (
+            PROJECT_ROOT / "_BROWSER_" / "controller_downloads.py"
+        ).read_text(encoding="utf-8")
         tree = ast.parse(source)
         controller = next(
             node
             for node in tree.body
             if isinstance(node, ast.ClassDef)
-            and node.name == "BrowserController"
+            and node.name == "BrowserControllerDownloadsMixin"
         )
         methods = {
             node.name: node
@@ -113,11 +139,15 @@ class DownloadHistoryWiringTests(unittest.TestCase):
             source,
             methods["_window_for_download"],
         )
+        tabs_source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_tabs.py"
+        ).read_text(encoding="utf-8")
+        tabs_tree = ast.parse(tabs_source)
         window = next(
             node
-            for node in tree.body
+            for node in tabs_tree.body
             if isinstance(node, ast.ClassDef)
-            and node.name == "BrowserWindow"
+            and node.name == "BrowserWindowTabsMixin"
         )
         create_tab = next(
             node
@@ -125,32 +155,67 @@ class DownloadHistoryWiringTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef)
             and node.name == "_create_tab"
         )
-        create_tab_source = ast.get_source_segment(source, create_tab)
+        create_tab_source = ast.get_source_segment(tabs_source, create_tab)
+        popup_method = next(
+            node
+            for node in window.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_create_popup_page"
+        )
+        popup_method_source = ast.get_source_segment(tabs_source, popup_method)
 
         self.assertIn("source_page = download.page()", request_method)
         self.assertLess(
             request_method.index("if not target:"),
-            request_method.index("download.accept()"),
+            request_method.index(
+                "self._close_popup_download_tab(window, source_page)"
+            ),
+        )
+        self.assertEqual(
+            request_method.count(
+                "self._close_popup_download_tab(window, source_page)"
+            ),
+            3,
         )
         self.assertLess(
             request_method.index("download.accept()"),
             request_method.index(
-                "self._close_popup_download_tab(window, source_page)"
+                "self._close_popup_download_tab(window, source_page)",
+                request_method.index("download.accept()"),
             ),
         )
         self.assertLess(
             request_method.index("except sqlite3.Error"),
             request_method.index(
-                "self._close_popup_download_tab(window, source_page)"
+                "self._close_popup_download_tab(window, source_page)",
+                request_method.index("except sqlite3.Error"),
             ),
         )
         self.assertIn('view.setProperty("downloadPopup", bool(popup))', create_tab_source)
         self.assertIn("if view.property(\"downloadPopup\"):", close_method)
         self.assertIn("window.close_tab(index)", close_method)
+        self.assertIn(
+            'return_page = getattr(source_page, "download_return_page", None)',
+            close_method,
+        )
+        self.assertIn("window.tabs.setCurrentIndex(return_index)", close_method)
+        self.assertIn("page.download_return_page = return_page", popup_method_source)
         self.assertIn("view.page() == source_page", owner_method)
 
+    def test_temporary_blank_popup_uses_the_theme_background(self):
+        source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_tabs.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("if popup or blank:", source)
+        self.assertIn(
+            'page.setBackgroundColor(QColor(self._theme["background"]))',
+            source,
+        )
+
     def test_download_progress_updates_the_existing_panel_and_final_states(self):
-        browser_source = (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+        downloads_source = (
+            PROJECT_ROOT / "_BROWSER_" / "controller_downloads.py"
+        ).read_text(encoding="utf-8")
         panel_source = (
             PROJECT_ROOT
             / "_APP_"
@@ -161,9 +226,14 @@ class DownloadHistoryWiringTests(unittest.TestCase):
             PROJECT_ROOT / "_CONFIGURA_" / "__init__.py"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("download.receivedBytesChanged.connect", browser_source)
-        self.assertIn("download.totalBytesChanged.connect", browser_source)
-        self.assertIn("window.downloads_dock.update_download_progress(", browser_source)
+        self.assertIn("download.receivedBytesChanged.connect", downloads_source)
+        self.assertIn("download.totalBytesChanged.connect", downloads_source)
+        self.assertIn("window.downloads_dock.update_download_progress(", downloads_source)
+        self.assertIn(
+            "self._refresh_download_indicator(window)",
+            downloads_source,
+        )
+        self.assertIn("def _refresh_download_indicator(", downloads_source)
         self.assertIn("QProgressBar", panel_source)
         self.assertIn("def update_download_progress(", panel_source)
         self.assertIn('"browser_download_state_completed": "Concluído"', config_source)
@@ -173,6 +243,10 @@ class DownloadHistoryWiringTests(unittest.TestCase):
     def test_navigation_history_has_a_separate_right_sidebar_button(self):
         source = (
             (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+            + "\n"
+            + (
+                PROJECT_ROOT / "_BROWSER_" / "window_menus.py"
+            ).read_text(encoding="utf-8")
             + "\n"
             + (
                 PROJECT_ROOT

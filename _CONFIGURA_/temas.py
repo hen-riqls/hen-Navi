@@ -1,3 +1,4 @@
+# 📁 _CONFIGURA_/temas.py
 """Paletas e métricas dos temas do hen-Nave, sem dependências de Qt."""
 
 TEMA_PADRAO = "minimal"
@@ -24,6 +25,22 @@ CHAVES_CORES_PERSONALIZADAS = (
     "private_background",
 )
 CHAVES_FONTES_PERSONALIZADAS = ("font_ui", "font_content")
+CHAVE_BORDA_LAYOUT = "layout_border_style"
+CHAVE_BORDA_LAYOUT_LEGADA = "tab_border_style"
+CHAVES_OPCOES_PERSONALIZADAS = (CHAVE_BORDA_LAYOUT,)
+ESTILOS_BORDAS_LAYOUT = (
+    "solid",
+    "dotted",
+    "dashed",
+    "dot-dash",
+    "dot-dot-dash",
+    "double",
+    "groove",
+    "ridge",
+    "inset",
+    "outset",
+    "solid_dotted",
+)
 LIMITES_METRICAS_PERSONALIZADAS = {
     "font_size_px": (10, 24),
     "tab_height_px": (24, 48),
@@ -54,6 +71,7 @@ CHAVES_TEMA = frozenset(
         "danger",
         "private",
         "private_background",
+        CHAVE_BORDA_LAYOUT,
         "font_ui",
         "font_fallback",
         "font_content",
@@ -92,6 +110,7 @@ TEMAS = {
         "danger": "#e35d6a",
         "private": "#a78bfa",
         "private_background": "#30234c",
+        CHAVE_BORDA_LAYOUT: "solid",
         "font_ui": "Segoe UI",
         "font_fallback": "Arial",
         "font_content": "Segoe UI",
@@ -127,6 +146,7 @@ TEMAS = {
         "danger": "#ff4d8d",
         "private": "#d766ff",
         "private_background": "#28143b",
+        CHAVE_BORDA_LAYOUT: "solid",
         "font_ui": "Press Start 2P",
         "font_fallback": "Monospace",
         "font_content": "Consolas",

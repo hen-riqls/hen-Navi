@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/folder_upload.py
 """Helpers for preparing directory uploads for QtWebEngine."""
 
 from __future__ import annotations

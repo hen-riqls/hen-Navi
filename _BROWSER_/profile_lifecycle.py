@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/profile_lifecycle.py
 """Ciclo de vida de perfis WebEngine temporários."""
 
 from __future__ import annotations

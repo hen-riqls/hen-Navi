@@ -1,3 +1,4 @@
+# 📁 _APP_/media_support.py
 """Diagnóstico local de formatos anunciados pelo Chromium do QtWebEngine."""
 
 from __future__ import annotations

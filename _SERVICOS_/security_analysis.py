@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/security_analysis.py
 """Análises locais e limitadas de endereços e cabeçalhos HTTP."""
 
 from __future__ import annotations

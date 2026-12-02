@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/anotacoes.py
 """Painel de anotações vinculado ao site selecionado."""
 
 from __future__ import annotations

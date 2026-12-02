@@ -1,9 +1,10 @@
+# 📁 tests/test_ai_service.py
 import json
 import unittest
 from unittest.mock import patch
 
-import _SERVICOS_.ai_service as ai_service
-from _SERVICOS_.ai_service import (
+import _IA_.service as ai_service
+from _IA_.service import (
     HttpTransport,
     HttpResult,
     ProviderClient,

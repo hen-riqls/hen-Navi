@@ -1,4 +1,4 @@
-# _APPDATA_/gerenciador.py
+# 📁 _APPDATA_/gerenciador.py
 """
 GerenciadorAppData — Singleton Facade do AppData
 

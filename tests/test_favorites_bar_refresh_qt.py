@@ -1,3 +1,4 @@
+# 📁 tests/test_favorites_bar_refresh_qt.py
 from __future__ import annotations
 
 import os

@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/manager.py
 """Coordena a criação e a ligação dos painéis da barra direita."""
 
 from __future__ import annotations
@@ -6,13 +7,13 @@ from dataclasses import dataclass
 from typing import Callable, Mapping
 
 from _CONFIGURA_ import TEXTO_UI, atalho
-from _APP_.barra_direita_tools.ai_assistant import AiAssistantDock
+from _IA_.assistant_dock import AiAssistantDock
 from _APP_.barra_direita_tools.anotacoes import NotesDock
 from _APP_.barra_direita_tools.browser_downloads import BrowserDownloadsDock
 from _APP_.barra_direita_tools.captura import CaptureManager
 from _APP_.barra_direita_tools.devtools import DevToolsPanel
 from _APP_.barra_direita_tools.download_video import VideoDownloadDock
-from _APP_.inspector import PageInspectorDock
+from .inspector import PageInspectorDock
 from _APP_.barra_direita_tools.performance import PerformancePanel
 from _ULTILIDADES_.icones import (
     ico_anotacoes,
@@ -176,9 +177,10 @@ class RightToolsManager:
         )
         self._add_panel(parent.downloads_dock)
         parent.downloads_dock.hide()
-        context.sidebar.add_action_button(
+        parent.downloads_button = context.sidebar.add_action_button(
             context.downloads_action,
             "browserDownloadsButton",
+            progress_indicator=True,
         )
 
     def _create_inspector(self) -> None:
@@ -215,12 +217,7 @@ class RightToolsManager:
     def _create_devtools(self) -> None:
         context = self.context
         parent = context.parent
-        parent.devtools_panel = DevToolsPanel(
-            context.profile,
-            context.panel_stack,
-        )
-        self._add_panel(parent.devtools_panel)
-        parent.devtools_panel.hide()
+        parent.devtools_panel = None
         parent.devtools_action = QAction(
             ico_ferramentas(),
             TEXTO_UI["devtools_action"],
@@ -238,6 +235,19 @@ class RightToolsManager:
             "developerToolsButton",
         )
 
+    def ensure_devtools_panel(self) -> QWidget:
+        """Cria a página WebEngine das DevTools apenas no primeiro uso."""
+        context = self.context
+        parent = context.parent
+        if parent.devtools_panel is None:
+            parent.devtools_panel = DevToolsPanel(
+                context.profile,
+                context.panel_stack,
+            )
+            self._add_panel(parent.devtools_panel)
+            parent.devtools_panel.hide()
+        return parent.devtools_panel
+
     def _create_ai(self) -> None:
         context = self.context
         parent = context.parent
@@ -249,6 +259,12 @@ class RightToolsManager:
         parent.ai_dock.hide()
         parent.ai_dock.requestRequested.connect(
             self._callback("handle_ai_request")
+        )
+        parent.ai_dock.fillResponseRequested.connect(
+            self._callback("fill_ai_response")
+        )
+        parent.ai_dock.sendCommentRequested.connect(
+            self._callback("send_ai_comment")
         )
         parent.ai_dock.cancelRequested.connect(
             self._callback("cancel_ai_request")

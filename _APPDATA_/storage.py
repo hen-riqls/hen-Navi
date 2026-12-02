@@ -1,3 +1,4 @@
+# 📁 _APPDATA_/storage.py
 """Persistência local de navegação, downloads e preferências em SQLite."""
 
 from __future__ import annotations
@@ -290,6 +291,43 @@ class BrowserStorage:
                 (url,),
             )
         return cursor.rowcount > 0
+
+    def update_favorite(
+        self,
+        old_url: str,
+        new_url: str,
+        title: str = "",
+    ) -> bool:
+        """Atualiza nome/endereço em uma transação, mesclando URLs repetidas."""
+        if not is_http_url(old_url) or not is_http_url(new_url):
+            return False
+        saved_title = (title or "").strip() or new_url
+        with self._lock, self._connection:
+            self._connection.execute(
+                """
+                INSERT INTO favorites(url, title, added_at) VALUES (?, ?, ?)
+                ON CONFLICT(url) DO UPDATE SET title = excluded.title
+                """,
+                (new_url, saved_title, time.time()),
+            )
+            if old_url != new_url:
+                self._connection.execute(
+                    "DELETE FROM favorites WHERE url = ?",
+                    (old_url,),
+                )
+        return True
+
+    def get_favorite(self, url: str) -> dict[str, Any] | None:
+        """Retorna um favorito pelo endereço para preencher o editor."""
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT url, title, added_at FROM favorites
+                WHERE url = ?
+                """,
+                (url,),
+            ).fetchone()
+        return dict(row) if row is not None else None
 
     def is_favorite(self, url: str) -> bool:
         with self._lock:

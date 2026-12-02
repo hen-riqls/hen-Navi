@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/ai_assistant.py
 """Painel lateral do assistente e suas interações locais."""
 
 from __future__ import annotations

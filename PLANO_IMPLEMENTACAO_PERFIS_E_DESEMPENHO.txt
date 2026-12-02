@@ -1,0 +1,490 @@
+# PLANO_IMPLEMENTACAO_PERFIS_E_DESEMPENHO.txt
+PLANO DE IMPLEMENTAÇÃO
+PERFIS DE TRABALHO, GERENTE DE PERFIS E DESEMPENHO
+================================================================
+
+Estado: proposta técnica para retomar em uma próxima conversa.
+Escopo desta etapa: documentar a ideia; nenhum código do navegador foi alterado.
+
+OBJETIVO
+----------------------------------------------------------------
+Permitir que o usuário crie e mantenha vários contextos de navegação dentro do
+hen-Nave, cada um com sua própria conta, abas e dados de sites, e que possa abrir
+um ou vários contextos sem iniciar uma cópia separada do aplicativo para cada um.
+
+O hen-Nave deve abrir primeiro um gerente leve, permitir abrir um perfil escolhido
+e oferecer atalhos para os contextos favoritos na Jump List do Windows. A solução
+deve preservar os dados atuais, não carregar perfis sem necessidade e medir o
+consumo real antes de declarar que ficou mais rápido ou leve.
+
+NOMES DOS CONCEITOS
+----------------------------------------------------------------
+- Jump List: menu do Windows que aparece ao clicar com o botão direito no ícone
+  do aplicativo fixado na barra de tarefas. O print enviado pelo usuário mostra
+  esse recurso do Edge.
+- Perfil de navegador: contexto persistente separado para cookies, logins,
+  armazenamento dos sites, permissões e outros dados do navegador.
+- Espaço de trabalho: nome simples para o usuário. Cada espaço de trabalho do
+  hen-Nave corresponde tecnicamente a um perfil persistente.
+- Gerente de perfis: janela nativa do hen-Nave para criar, escolher e organizar
+  os espaços de trabalho.
+
+RECOMENDAÇÃO PRINCIPAL
+----------------------------------------------------------------
+Usar uma única aplicação hen-Nave, com uma instância persistente de
+QWebEngineProfile para cada espaço aberto. Cada perfil mantém seus dados em
+caminhos separados. Um perfil pode ter sua própria janela e várias abas.
+
+Não criar cinco ou dez processos independentes do hen-Nave como solução normal.
+Também não confundir grupo de abas com perfil: agrupar abas, sem separar o
+QWebEngineProfile e os dados locais, não separa logins.
+
+Não impor um limite fixo de perfis salvos ou abertos. Dez perfis fechados podem
+existir sem carregar dez navegadores; a quantidade de páginas carregadas ao mesmo
+tempo, a RAM do computador e os sites usados determinam o custo de perfis abertos.
+
+COMO O PROJETO FUNCIONA HOJE — FATOS CONFERIDOS
+----------------------------------------------------------------
+1. main.py
+   - Usa QLockFile para permitir uma única instância.
+   - Se outra instância já está ativa, mostra “Já está aberto” e encerra.
+   - No início normal, cria BrowserController e chama controller.start(), que
+     restaura a sessão e abre diretamente a janela do navegador.
+   - Ainda não há comunicação para encaminhar à instância aberta um pedido como
+     “mostrar o gerente” ou “abrir o perfil X”.
+
+2. _BROWSER_/controller.py
+   - BrowserController cria um único QWebEngineProfile persistente chamado
+     NOME_PERFIL_WEB.
+   - O armazenamento persistente usa appdata.pasta_raiz e o cache usa
+     appdata.pasta_cache. As janelas normais usam esse perfil.
+   - A sessão normal é carregada e salva pelo controlador como uma única lista de
+     URLs.
+   - Janelas anônimas têm ciclo de vida separado em
+     _BROWSER_/profile_lifecycle.py; esse comportamento não deve ser reutilizado
+     para perfis persistentes.
+
+3. _APPDATA_/storage.py e _APPDATA_/gerenciador.py
+   - O navegador usa um banco SQLite do aplicativo em uma pasta única de dados.
+   - A tabela de sessão atual guarda uma única lista, identificada por id=1.
+   - Histórico, favoritos, pesquisas, anotações e outros dados do navegador são
+     mantidos no armazenamento comum e precisam ser avaliados para escopo por
+     perfil antes de declarar que os contextos estão isolados.
+
+4. Senhas
+   - browser.py cria WebCredentialStore apontando para a configuração comum do
+     aplicativo.
+   - _SERVICOS_/web_credential_store.py mantém metadados por origem e guarda
+     usuário/senha no keyring do sistema operacional. O registro atual não inclui
+     um identificador de perfil.
+   - Manter as senhas no keyring. Nunca colocar senhas em JSON, SQLite, logs ou
+     argumentos da Jump List. Cada login salvo precisa pertencer a um perfil.
+
+5. RAM e resposta da interface
+   - _SERVICOS_/performance_diagnostics.py soma RSS do processo principal e dos
+     processos filhos Chromium. Essa soma é aproximada e pode contar memória
+     compartilhada mais de uma vez; não comparar com uma única linha de processo
+     do Chrome ou Edge.
+   - _APP_/performance_status.py atualiza a leitura compartilhada a cada
+     3 segundos e _THREADS_/performance_worker.py faz a coleta fora da interface.
+     Manter um monitor compartilhado; não iniciar um coletor por perfil.
+   - Um registro anterior do Windows mostrou 2440 MiB em 9 processos. É uma
+     amostra histórica, não uma linha de base controlada nem prova da causa do
+     consumo atual.
+   - O plano de desempenho existente está em nucleo/desempenho.txt. A aceleração
+     gráfica e a cintilação ainda dependem de validação no Windows.
+
+6. Interface e execução no Windows
+   - A página inicial e o comportamento de nova aba existentes devem continuar
+     disponíveis dentro de cada perfil.
+   - O inventário registra PyInstaller, mas não foi encontrado um arquivo .spec
+     nem configuração de instalador neste projeto. Confirmar como o executável e
+     o atalho fixado da cópia Windows são gerados antes de implementar a Jump List.
+
+COMPORTAMENTO DESEJADO
+----------------------------------------------------------------
+A. Gerente de perfis
+   - No início normal, mostrar uma janela nativa pequena e leve, sem criar
+     QWebEngineProfile, QWebEngineView ou carregar sites antes da escolha.
+   - Ao criar um espaço, pedir dois campos separados:
+       Nome do perfil (nome do projeto/contexto);
+       E-mail Google (rótulo da conta que o usuário pretende usar).
+     O e-mail pode ser corrigido depois; ele não inicia sessão nem prova qual
+     conta está autenticada no site.
+   - Exibir todos os espaços salvos. Cada cartão/linha pode mostrar:
+       nome do espaço;
+       e-mail Google informado;
+       cor ou ícone escolhido pelo usuário;
+       estado Aberto/Fechado;
+       última utilização;
+       quantidade de abas e ação “Ver abas”.
+   - Ao selecionar “Ver abas”, listar as abas atuais do perfil aberto ou a última
+     sessão salva do perfil fechado. Mostrar título e domínio/ícone; selecionar
+     uma aba aberta traz sua janela e aba para frente, e selecionar uma aba salva
+     abre o perfil e restaura essa sessão.
+   - Manter a lista de abas recolhida até o usuário expandir o perfil; não mostrar
+     miniaturas do conteúdo das páginas.
+   - Ações iniciais: Abrir, Criar espaço e Gerenciar.
+   - Ações de organização: renomear, escolher cor/ícone, favoritar para a Jump
+     List, configurar sites de abertura e arquivar/remover com confirmação.
+   - Usar um ID interno estável (UUID), independente do nome e do e-mail. Dois
+     espaços podem ter o mesmo nome sem compartilhar dados; a interface deve
+     diferenciá-los por cor, subtítulo ou número.
+   - Permitir abrir um perfil existente sem duplicar sua janela: se já estiver
+     aberto, trazê-lo para frente.
+   - Permitir abrir perfis diferentes ao mesmo tempo, cada um em sua janela.
+     A primeira versão pode manter uma janela principal por perfil; várias
+     janelas do mesmo perfil são uma extensão posterior.
+   - O gerente deve ser reaberto por uma ação dentro do navegador, sem encerrar
+     perfis que já estão abertos.
+
+B. Início do aplicativo, página inicial e nova aba
+   - Clique normal no ícone, sem argumento: abrir o gerente de perfis.
+   - Atalho direto para um perfil: abrir esse perfil sem parar no gerente.
+   - A página inicial atual, Alt+Home e Ctrl+T continuam funcionando como hoje
+     dentro do perfil. O gerente de inicialização não substitui a página inicial
+     nem a página de nova aba.
+   - Oferecer restauração da última sessão do perfil ou abertura de sites
+     configurados pelo usuário. Evitar abrir os sites fixos e restaurar os mesmos
+     endereços em duplicidade.
+   - A janela do navegador deve deixar evidente o nome/cor do perfil ativo.
+     O e-mail completo fica visível no gerente; na janela ativa, preferir exibição
+     mascarada ou um controle explícito para mostrá-lo.
+   - Sites mencionados pelo usuário: ChatGPT, chat da Replit e o site “Cloud”
+     indicado por ele. Não presumir qual é o endereço de “Cloud”; permitir editar
+     a lista de sites por perfil.
+   - O primeiro acesso a cada perfil exige login normal no site. Não importar a
+     pasta AppData do Chrome e não copiar cookies ou arquivos de senhas do Chrome.
+     Alguns fluxos de autenticação podem recusar navegadores incorporados; validar
+     Google, ChatGPT, Replit e o site escolhido antes de ampliar o recurso.
+
+C. Jump List do Windows
+   - Tarefa fixa: “Gerenciar espaços”.
+   - Tarefa adicional: “Criar espaço” ou “Abrir último espaço”, conforme couber
+     no menu e nos testes.
+   - Categoria própria “Espaços”: até três perfis favoritos escolhidos pelo
+     usuário, com nomes curtos e ícones. Os demais ficam no gerente.
+   - Não colocar URLs, títulos das páginas, e-mails completos ou histórico de
+     sites na Jump List. Oferecer uma configuração para ocultar os nomes dos
+     perfis e limpar os atalhos próprios do aplicativo.
+   - Clicar num perfil fechado inicia o hen-Nave nesse perfil. Clicar num perfil
+     já aberto leva a janela correspondente para frente.
+   - Tratar remoção/desfixação de um item feita pelo usuário conforme as regras
+     da API do Windows; reconstruir a lista sem recolocar silenciosamente o item.
+   - A Jump List não é o menu de QSystemTrayIcon. A integração de taskbar é
+     específica do Windows; os gerentes e perfis devem continuar funcionando nos
+     outros sistemas sem a Jump List.
+
+SEGURANÇA E PRIVACIDADE DOS PERFIS
+----------------------------------------------------------------
+- E-mail Google e nome do perfil são identificadores locais para ajudar o usuário
+  a escolher o contexto correto. O e-mail não é senha, prova de autenticação nem
+  uma forma de iniciar sessão automaticamente.
+- Não pedir nem guardar senha Google no gerente. O usuário entra no site dentro
+  do perfil; cookies e dados de sessão ficam no armazenamento exclusivo desse
+  perfil. Senhas que o usuário escolher salvar pelo gerenciador do hen-Nave
+  continuam no keyring do sistema.
+- Validar formato de e-mail, mas não usar o e-mail ou nome como ID/caminho. Não
+  mesclar perfis automaticamente quando o nome ou e-mail coincidir; cada perfil
+  mantém seu UUID e seus dados independentes.
+- O e-mail completo pode ser mostrado no gerente para distinguir os contextos.
+  Não incluí-lo na Jump List, nos logs, nos argumentos de inicialização ou em
+  diagnósticos. A Jump List usa apenas o nome curto do espaço.
+- Títulos e domínios das abas podem revelar o nome de conversas, projetos ou
+  documentos. Mostrá-los somente na lista local do gerente, após expandir o
+  perfil; não gerar miniaturas, não enviá-los a serviços externos e não registrá-
+  los nos logs. Manter a opção de ocultar a lista de abas no gerente.
+- Perfil separado evita mistura acidental de cookies e sessões, mas não é uma
+  barreira de segurança contra outra pessoa que use a mesma conta do Windows e
+  consiga abrir o hen-Nave. Não prometer proteção equivalente a contas Windows
+  diferentes. Para dados locais, respeitar as permissões do usuário do sistema;
+  não inventar uma senha mestra própria nem enfraquecer o keyring.
+- Tratar a pasta persistente do WebEngine como material sensível: cookies podem
+  manter sessões autenticadas. Restringir os arquivos ao usuário Windows atual e
+  verificar o comportamento real de proteção/criptografia do QtWebEngine antes
+  de afirmar que há criptografia em repouso. Não assumir que UUID ou diretório
+  separado criptografa os dados; proteger também backups e diagnósticos.
+- Antes de remover um perfil, explicar que a ação elimina seus dados locais,
+  incluindo sessões, abas salvas, histórico e metadados de logins; pedir
+  confirmação e preferir arquivamento como etapa reversível.
+
+ARQUITETURA PROPOSTA
+----------------------------------------------------------------
+1. Registro dos espaços
+   - Criar um serviço pequeno de registro de perfis, separado da interface.
+   - Guardar metadados não secretos: id, nome, e-mail Google informado,
+     cor/ícone, data de criação, última utilização, sites configurados e estado
+     favorito.
+   - Guardar o registro em arquivo local de configuração ou SQLite, usando escrita
+     segura e validação. Nunca usar nome/email como caminho ou ID.
+   - Permitir nomes e e-mails repetidos sem colidir armazenamento. Validar formato
+     e tamanho do e-mail, caracteres/tamanho do nome e argumentos de inicialização.
+
+2. Contexto de navegador por perfil
+   - Criar um QWebEngineProfile persistente por ID, com nome e caminhos exclusivos
+     para armazenamento e cache, configurados antes de criar as páginas.
+   - Manter cada objeto QWebEngineProfile vivo enquanto houver páginas/views que
+     o utilizem; destruir de forma ordenada ao fechar o app.
+   - Usar um gerenciador central de perfis/contextos. Evitar criar um
+     BrowserController completo por perfil se isso duplicar configurações globais,
+     conexões, workers ou monitores.
+   - Separar configurações globais do aplicativo de dados que pertencem a um
+     espaço. Reutilizar o bloqueador e outros serviços globais quando apropriado,
+     mas revisar exceções/permissões específicas de site.
+
+3. Dados por perfil
+   - Separar no mínimo:
+       cookies, local storage, IndexedDB, cache HTTP e dados do WebEngine;
+       sessão de abas com URL, título, ordem, estado aberta/fechada e aba
+       selecionada;
+       histórico, recentes, pesquisas e favoritos;
+       senhas salvas e metadados de credenciais;
+       anotações e exceções de bloqueio por site;
+       histórico de downloads, quando fizer sentido para o usuário.
+   - Usar profile_id como chave em todas as tabelas compartilhadas, ou databases
+     de perfil separados. Escolher uma estratégia só após mapear todos os usos de
+     BrowserStorage e testar as migrações.
+   - A listagem de abas do gerente precisa funcionar com perfil aberto e fechado.
+     Salvar localmente a ordem, URL, título e aba selecionada da última sessão por
+     profile_id; atualizar a lista ao abrir/fechar/navegar. Não gravar títulos ou
+     URLs nos logs.
+   - Dados globais podem continuar compartilhados: tema da aplicação, atalhos,
+     lista geral do bloqueador, preferências de janela e diagnósticos sem URLs.
+   - Arquivos baixados continuam no destino escolhido pelo usuário. Separar o
+     registro do download por perfil não deve mover nem apagar os arquivos.
+   - Senhas: manter os segredos no keyring seguro e associar os IDs/metadados ao
+     perfil. Nunca copiar segredos para um arquivo ao migrar.
+
+4. Migração e preservação dos dados existentes
+   - Tratar o perfil atual como um perfil legado/default e preservar sua sessão,
+     cookies, cache, histórico, favoritos e logins salvos.
+   - Fazer backup antes de qualquer migração SQLite ou mudança de diretório.
+   - Atribuir registros atuais ao perfil legado; não duplicá-los em todos os
+     novos espaços.
+   - Não mover, sobrescrever nem apagar a pasta WebEngine existente até provar
+     que o perfil legado abre e restaura seus logins corretamente.
+   - Criar os novos perfis em diretórios exclusivos sob a pasta de dados do
+     hen-Nave, usando IDs internos, não nomes exibidos.
+   - Tornar a migração repetível/segura: transação, versão de esquema, validação,
+     backup e teste de recuperação.
+   - Remover um perfil é destrutivo: mostrar claramente que apaga dados locais
+     daquele contexto; oferecer arquivar antes de apagar definitivamente.
+
+5. Instância única e abertura por atalho
+   - Manter uma única aplicação hen-Nave, mas substituir o aviso atual de segunda
+     execução por encaminhamento de comando local à instância existente.
+   - A instância que já está aberta deve receber: mostrar gerente, abrir perfil
+     por ID, ou trazer perfil já aberto para frente.
+   - Usar IPC local seguro e restrito ao usuário da sessão (por exemplo,
+     QLocalServer/QLocalSocket, sujeito a desenho e teste). Não enviar senha,
+     cookie ou URL privada no argumento.
+   - Argumentos previstos: abrir gerente; abrir perfil por ID; criar perfil.
+     Validar os argumentos e rejeitar IDs desconhecidos com mensagem clara.
+   - Resolver corrida entre início da primeira instância, lock e servidor IPC.
+     Testar duplo clique e vários atalhos seguidos sem criar processos órfãos.
+
+DESEMPENHO, RAM E FLUIDEZ
+----------------------------------------------------------------
+Objetivo: permitir vários espaços salvos sem carregar todos, abrir rapidamente
+o perfil pedido e manter a interface responsiva. Não prometer que 5 ou 10
+contextos completos usam menos memória que cinco navegadores: páginas carregadas
+e processos de renderização continuam consumindo recursos.
+
+Regras de implementação:
+- O gerente deve ser uma janela Qt nativa leve, sem WebEngine.
+- Não instanciar perfis, views, páginas ou workers de todos os espaços na
+  inicialização. Criar o contexto WebEngine somente ao abrir o perfil.
+- Não abrir automaticamente 3 sites em todos os perfis salvos. Restaurar somente
+  o perfil solicitado e os sites/abas configurados nele.
+- Perfil salvo, mas fechado, mantém seus dados no disco e não precisa manter
+  páginas/processos de renderização ativos.
+- Não criar um amostrador por perfil. Reutilizar o monitor global atual.
+- Ao alternar, não limpar cookies ou cache. Cache separado por perfil faz parte do
+  isolamento; a troca de perfil não deve apagar dados de navegação.
+- Avaliar uma ação “Pausar para economizar memória” para perfil inativo. A versão
+  inicial pode salvar URLs, títulos, ordem e aba selecionada e destruir as views
+  para liberarem recursos; ao reabrir, as páginas recarregam. Avisar que texto de
+  formulário ou estado não salvo dentro de um site pode se perder. Considerar
+  congelamento de páginas somente se a versão mínima do Qt suportar a API necessária.
+- Não desativar sandbox, GPU, segurança, verificação TLS ou recursos de site às
+  cegas. Não modificar flags do Chromium como tentativa genérica de reduzir RAM.
+
+Medição obrigatória:
+- Preservar o rótulo RSS como soma aproximada se ele continuar sendo coletado;
+  explicar que RSS agregado pode contar páginas compartilhadas mais de uma vez.
+- Investigar uma métrica Windows adicional, como memória privada do conjunto de
+  processos, se disponível e confiável na versão de psutil usada. Validar com
+  Gerenciador de Tarefas/Process Explorer. Não apresentar soma por perfil se os
+  processos Chromium não puderem ser atribuídos corretamente a cada perfil.
+- Comparar o processo inteiro do hen-Nave com o processo inteiro equivalente do
+  Chrome/Edge; não comparar o hen-Nave agregado a uma linha isolada do concorrente.
+- Usar as mesmas páginas, número de abas, condição de cache (frio/quente), tempo
+  de espera e estado de vídeo. Não usar URL, título, texto ou conteúdo pessoal nos
+  logs.
+- Registrar ao menos: tempo até o gerente aparecer; tempo para abrir/restaurar
+  um perfil; tempo de troca; CPU; métrica RSS; métrica privada se confiável;
+  número de perfis abertos, abas e processos; pausas, travamentos ou cintilação.
+- Rodar cenários no Windows com 1, 2, 5 e, se a máquina suportar, 10 perfis
+  simultâneos. Para separar o efeito de abas, testar também 1 e 3 páginas por
+  perfil. Registrar a RAM total da máquina e condições do teste.
+- Definir limites/avisos depois de obter medições no computador do usuário, não
+  inventar um limite universal. A contagem de perfis salvos pode ser ilimitada;
+  abertura simultânea permanece limitada pelos recursos reais do computador.
+
+ETAPAS DE IMPLEMENTAÇÃO
+----------------------------------------------------------------
+FASE 0 — Protótipo técnico sem migrar dados
+- Confirmar a versão de PySide6/QtWebEngine no Windows.
+- Criar dois QWebEngineProfiles persistentes com caminhos exclusivos num protótipo.
+- Entrar em contas diferentes e comprovar que cookies/local storage não se cruzam
+  após fechar e reabrir.
+- Verificar o fluxo de autenticação do Google, ChatGPT, Replit e do site Cloud
+  escolhido dentro do QtWebEngine. Parar e discutir alternativas se um site
+  bloquear a autenticação incorporada.
+- Abrir duas janelas/perfis na mesma instância e confirmar vida útil correta dos
+  perfis e pop-ups da mesma conta.
+
+FASE 1 — Modelo e compatibilidade de dados
+- Mapear todas as tabelas e serviços que leem/escrevem dados de navegação.
+- Definir ID, registro de perfis, política de nomes repetidos e perfil legado.
+- Implementar migração SQLite com backup e profile_id, ou justificar armazenamento
+  por banco separado.
+- Garantir que a instalação atual continue iniciando no perfil legado sem perda.
+
+FASE 2 — Gerente e fluxo inicial
+- Construir janela nativa de gerente e ações Criar/Abrir/Renomear/Favoritar.
+- No cadastro, pedir nome do perfil e e-mail Google; exibir ambos na lista do
+  gerente e permitir correção do e-mail sem trocar o ID nem os dados do perfil.
+- Exibir estado aberto/fechado, quantidade de abas e uma lista recolhida dos
+  títulos/domínios da sessão atual ou da última sessão salva. Permitir abrir ou
+  focar uma aba escolhida.
+- Tornar o gerente o início normal sem substituir página inicial/nova aba.
+- Abrir um perfil por ID e restaurar sua própria sessão.
+- Permitir abrir vários perfis em janelas separadas e focalizar janela já aberta.
+- Mostrar estado aberto/fechado e lista completa sem criar views para perfis fechados.
+
+FASE 3 — Isolamento dos dados do hen-Nave
+- Vincular histórico, favoritos, pesquisas, abas, anotações e downloads ao perfil.
+- Vincular senhas ao profile_id sem retirar segredos do keyring.
+- Rever permissões/exceções por site para não reutilizar acidentalmente o estado
+  de outro contexto.
+- Testar migração, exclusão e recuperação do perfil legado.
+
+FASE 4 — Instância única e Jump List
+- Implementar encaminhamento IPC para a instância aberta.
+- Adicionar argumentos não secretos de abertura por profile_id.
+- Confirmar o modo de empacotamento e o atalho fixado da versão Windows.
+- Integrar a Jump List do desktop com tarefa “Gerenciar espaços” e categoria
+  “Espaços” com até três favoritos.
+- Usar identidade estável do aplicativo/atalho e respeitar itens removidos pelo
+  usuário. Se o pacote/atalho não oferecer identidade estável, resolver isso
+  antes de prometer a Jump List.
+- Ao abrir a Jump List com o app fechado, iniciar o perfil. Com o app aberto,
+  encaminhar a ação à instância existente.
+
+FASE 5 — Economia de memória e benchmark
+- Medir gerente, 1/2/5/10 perfis e 1/3 páginas por perfil no Windows.
+- Comparar abertura normal, restauração, alternância e perfil pausado.
+- Só então implementar suspensão/descarga de views inativas, se os resultados
+  mostrarem benefício sem perda de estado inaceitável.
+- Verificar CPU/RAM fora da thread visual, ausência de coletas concorrentes e
+  responsividade ao abrir/alternar/fechar perfis.
+
+FASE 6 — Testes, documentação e encerramento
+- Testes automatizados para registro/UUID, caminhos exclusivos, nomes repetidos,
+  e-mails repetidos, migração, profile_id, keyring, sessão e encaminhamento IPC.
+- Testes Qt de isolamento de cookies/local storage entre dois perfis.
+- Testar abas atuais e última sessão no gerente, seleção de aba, títulos longos,
+  dados privados nos títulos e perfil sem abas.
+- Confirmar que e-mail/títulos não aparecem na Jump List ou logs; confirmar que o
+  gerente não afirma ter verificado a conta Google autenticada.
+- Testes de pop-ups, downloads, seletores, nova aba, página inicial, anônimo,
+  fechamento de janela e restauração de cada perfil.
+- Testar a Jump List na versão Windows instalada, com app aberto e fechado.
+- Atualizar README.md e os documentos de nucleo/ somente após verificar os
+  comportamentos. Registrar ambiente, testes passados/pulados e limites reais.
+
+CRITÉRIOS DE ACEITAÇÃO
+----------------------------------------------------------------
+[ ] Criar, renomear, reabrir e remover perfis sem colisão de dados; nomes visíveis
+    repetidos não confundem o usuário.
+[ ] Perfil A e perfil B permanecem em contas diferentes nos mesmos sites, inclusive
+    após fechar e reabrir o hen-Nave.
+[ ] O cadastro tem nome e e-mail Google; ambos identificam o perfil no gerente,
+    sem tratar o e-mail como credencial nem como prova de login.
+[ ] O gerente lista as abas da janela aberta e da última sessão salva por perfil;
+    selecionar uma aba leva à aba certa ou restaura a sessão correta.
+[ ] E-mail completo e títulos das abas nunca são incluídos na Jump List, em logs
+    ou diagnósticos; a lista de abas pode ser ocultada no gerente.
+[ ] A interface explica que perfis no mesmo usuário Windows não substituem
+    contas Windows distintas como barreira contra outras pessoas.
+[ ] O armazenamento persistente e os backups são tratados como sensíveis; nenhuma
+    criptografia em repouso é prometida sem validação do comportamento real.
+[ ] Histórico, favoritos, abas, recentes e senhas salvas pertencem ao contexto
+    correto; os segredos continuam somente no keyring.
+[ ] Os dados atuais do hen-Nave são mantidos no perfil legado; nenhum dado do
+    Chrome é copiado automaticamente.
+[ ] O gerente aparece rapidamente e não inicia WebEngine para perfis não abertos.
+[ ] É possível abrir 1, 2, 5 e testar 10 perfis simultâneos; o app não impõe um
+    limite arbitrário e informa quando o teste indica pressão de memória.
+[ ] Reabrir um perfil já aberto foca sua janela; abrir outro cria contexto isolado.
+[ ] O menu dentro do hen-Nave sempre dá acesso ao gerente.
+[ ] A Jump List oferece o gerente e até três perfis favoritos, sem URLs/títulos
+    privados; seus atalhos funcionam quando o app está fechado ou aberto.
+[ ] A página inicial e o comportamento de nova aba atuais permanecem funcionais.
+[ ] O gerente não bloqueia a interface; medições são comparáveis e o método de RAM
+    é identificado corretamente.
+[ ] Qualquer recurso de pausa informa que páginas serão recarregadas e que dados
+    não enviados dentro de sites podem se perder.
+[ ] A interface, autenticação dos sites, vídeo, alternância, RAM e estabilidade
+    são validados no Windows antes de declarar o trabalho concluído.
+
+NÃO FAZER
+----------------------------------------------------------------
+- Não copiar as pastas AppData do Chrome/Edge para o perfil QtWebEngine.
+- Não salvar senha, token ou cookie em JSON, SQLite, argumento de processo ou log.
+- Não usar e-mail como ID, senha, prova de autenticação ou chave de armazenamento.
+- Não mesclar espaços automaticamente por e-mail ou nome iguais.
+- Não usar o mesmo caminho de armazenamento/cache em mais de um QWebEngineProfile.
+- Não carregar todos os sites de todos os perfis ao iniciar o gerente.
+- Não afirmar que dez perfis ativos são leves sem benchmark da máquina real.
+- Não mostrar URLs, títulos ou histórico de navegação na Jump List.
+- Não enviar e-mails ou títulos de abas ao log, telemetria ou serviços externos.
+- Não apresentar perfis como proteção contra outras pessoas usando a mesma conta
+  Windows.
+- Não apagar/migrar os dados atuais sem backup, confirmação e teste de restauração.
+- Não usar uma métrica agregada RSS como se fosse memória exata de cada perfil.
+- Não alterar flags de GPU, sandbox, cache ou segurança sem hipótese e medição.
+
+PADRÕES E FONTES DE REFERÊNCIA
+----------------------------------------------------------------
+Prática de produto observada no Chrome:
+- Perfis são separados para manter favoritos, histórico, senhas e configurações
+  distintos; oferecem nome, imagem/cor, gerente e exibição no início.
+- Remover um perfil apaga os dados locais; o hen-Nave precisa explicar e confirmar
+  essa ação, ou oferecer arquivamento antes da remoção.
+- A ajuda oficial também alerta que outra pessoa usando o mesmo dispositivo pode
+  alternar para outros perfis; a separação de perfis não substitui contas do SO.
+Fonte: https://support.google.com/chrome/answer/2364824?hl=en
+
+Qt WebEngine:
+- QWebEngineProfile é compartilhado por várias páginas, permite caminhos de
+  armazenamento/cache e política própria de cookies. Definir caminhos antes de
+  criar páginas e manter o perfil vivo enquanto elas existirem.
+Fonte: https://doc.qt.io/qt-6/qwebengineprofile.html
+Fonte: https://doc.qt.io/qt-6/qwebenginepage.html
+
+Windows:
+- Jump Lists têm tarefas comuns e grupos de destinos; o item pode iniciar o
+  aplicativo com argumentos. A integração clássica para aplicativo desktop é
+  baseada no Shell/ICustomDestinationList; confirmar AppUserModelID e vínculo com
+  o atalho/executável realmente fixado pelo usuário.
+Fonte: https://learn.microsoft.com/en-us/windows/win32/shell/taskbar-extensions
+Fonte: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-icustomdestinationlist
+- A API JumpList de aplicativos Windows com identidade de pacote tem requisito
+  próprio de empacotamento; não assumir que ela serve diretamente para o hen-Nave
+  desktop sem confirmar MSIX/identidade.
+Fonte: https://learn.microsoft.com/en-us/windows/apps/develop/windows-integration/jump-list
+
+================================================================
+FIM DO PLANO — retomar este arquivo antes de implementar.

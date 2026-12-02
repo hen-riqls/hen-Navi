@@ -1,4 +1,4 @@
-# _CONFIGURA_/__init__.py
+# 📁 _CONFIGURA_/__init__.py
 """
 Fonte única de verdade para TODOS os valores fixos do projeto.
 Nenhum outro arquivo pode ter cores, atalhos, tamanhos ou qualquer
@@ -268,7 +268,12 @@ QLineEdit#addressBar {{
     selection-background-color: {COR_ACENTO};
 }}
 QLineEdit#addressBar:focus {{ border-color: {COR_ACENTO_BORDA}; }}
-QTabWidget::pane {{ border: 1px solid {COR_BORDA}; }}
+QTabWidget::pane {{
+    border-top: 1px solid {COR_BORDA};
+    border-right: 1px solid {COR_BORDA};
+    border-bottom: none;
+    border-left: 1px solid {COR_BORDA};
+}}
 QTabBar::tab {{
     background: {COR_BG_SECUNDARIO};
     color: {COR_TEXTO_SECUNDARIO};
@@ -327,9 +332,6 @@ QPushButton {{ padding: 5px 9px; }}
 
 def _estilo_navegador_anonimo():
     return f"""
-QMainWindow[privateMode="true"] QToolBar {{
-    border-bottom: 2px solid {COR_INCOGNITO};
-}}
 QMainWindow[privateMode="true"] QTabBar::tab:selected {{
     border-bottom: 2px solid {COR_INCOGNITO};
 }}
@@ -516,7 +518,7 @@ QToolButton:pressed {{ background: {COR_BG_TERCIARIO}; }}
 QStatusBar {{
     background: {COR_BG_SECUNDARIO};
     color: {COR_TEXTO_SECUNDARIO};
-    border-top: 1px solid {COR_BORDA};
+    border: none;
     font-size: {FONTE_TAMANHO_DETALHE}px;
 }}
 QScrollBar:vertical {{
@@ -684,11 +686,43 @@ TEXTO_UI = {
     "new_tab_tooltip": "Nova aba",
     "keyboard_shortcuts": "Atalhos de teclado",
     "address_placeholder": "Pesquisar ou digitar um endereço",
-    "favorite_add": "Adicionar aos favoritos",
+    "favorite_add": "Salvar nos favoritos",
+    "favorite_edit": "Editar favorito",
     "favorite_remove": "Remover dos favoritos",
     "private_short": "Anônima",
     "menu_tooltip": "Menu",
     "window_brand_tooltip": "Menu e configurações do hen-Nave",
+    "open_current_in_system_browser": "Abrir página em navegador externo",
+    "open_current_external_tooltip": (
+        "No Windows abre no Microsoft Edge; em outros sistemas, no navegador "
+        "padrão. Cookies e sessão não são compartilhados."
+    ),
+    "external_browser_private_title": "Abrir fora do modo anônimo?",
+    "external_browser_private_message": (
+        "O navegador do sistema não herda o modo anônimo do hen-Nave e pode "
+        "salvar histórico, cookies e sessão. Continuar?"
+    ),
+    "external_browser_open_error_title": "Não foi possível abrir a página",
+    "external_browser_open_error_message": (
+        "Não foi possível iniciar o navegador externo. No Windows, verifique "
+        "se o Microsoft Edge está disponível."
+    ),
+    "external_protocol_title": "Abrir aplicativo externo?",
+    "external_protocol_message": (
+        "Este link usa o protocolo {scheme} e será enviado ao aplicativo "
+        "associado pelo sistema operacional. Confirme somente se você confia "
+        "na origem do link.{private_note}"
+    ),
+    "external_protocol_private_note": (
+        "O aplicativo externo não herda o modo anônimo do hen-Nave e pode "
+        "guardar o link."
+    ),
+    "external_protocol_open_error_title": "Não foi possível abrir o aplicativo",
+    "external_protocol_open_error_message": (
+        "O sistema não conseguiu abrir o protocolo {scheme}. Verifique se há "
+        "um aplicativo associado a esse tipo de link nas configurações do "
+        "sistema operacional."
+    ),
     "window_close": "Fechar janela",
     "window_maximize": "Maximizar janela",
     "window_restore": "Restaurar janela",
@@ -826,8 +860,8 @@ TEXTO_UI = {
     "ai_model_unselected": "Nenhum modelo selecionado. Abra as configurações de IA, escolha um modelo e salve.",
     "ai_local_badge": "Local",
     "ai_cloud_badge": "Nuvem",
-    "ai_ready": "Só envia o texto da página após uma ação sua.",
-    "ai_extracting": "Lendo o texto visível da página atual…",
+    "ai_ready": "Só lê a página após uma ação sua; preencher não envia o formulário.",
+    "ai_extracting": "Lendo texto e campos visíveis da página atual…",
     "ai_translate_extracting": "Lendo o texto da página antes de traduzir…",
     "ai_translating": "Traduzindo a página para português…",
     "ai_translate_local_notice": "Traduzindo pelo modelo local; o texto não sai deste computador.",
@@ -844,6 +878,44 @@ TEXTO_UI = {
     "ai_cancel": "Cancelar",
     "ai_copy": "Copiar",
     "ai_clear": "Limpar",
+    "ai_fill_response": "Preencher campo da página",
+    "ai_fill_response_tooltip": "Escolha um campo para inserir a resposta. O formulário não será enviado.",
+    "ai_send_comment": "Enviar comentário",
+    "ai_send_comment_tooltip": "Escolha um botão de comentário e confirme antes de enviar.",
+    "ai_fill_no_response": "Não há resposta da IA para preencher.",
+    "ai_fill_scanning": "Procurando campos de texto visíveis…",
+    "ai_fill_no_fields": "Não encontrei campos de texto editáveis visíveis nesta página.",
+    "ai_fill_choose_title": "Escolher campo",
+    "ai_fill_choose_label": "Em qual campo inserir a resposta?",
+    "ai_fill_confirm_title": "Confirmar preenchimento",
+    "ai_fill_confirm_message": (
+        "Inserir a resposta da IA no campo “{label}”? O formulário não será "
+        "enviado; revise o conteúdo na página."
+    ),
+    "ai_fill_cancelled": "Preenchimento cancelado.",
+    "ai_fill_success": "Resposta inserida. Confira na página e envie manualmente, se quiser.",
+    "ai_fill_stale": "O campo mudou ou não está mais disponível. Tente novamente.",
+    "ai_fill_failed": "Não consegui acessar os campos desta página.",
+    "ai_send_scanning": "Procurando ações de comentário próximas ao campo…",
+    "ai_send_no_action": (
+        "Não reconheci o campo ou botão de comentário. O texto continua no campo; "
+        "envie manualmente."
+    ),
+    "ai_send_text_too_long": (
+        "O comentário tem mais de 2.000 caracteres. O envio automático não foi "
+        "acionado; revise e envie manualmente."
+    ),
+    "ai_send_choose_title": "Escolher ação de comentário",
+    "ai_send_choose_label": "Qual botão deve enviar este comentário?",
+    "ai_send_confirm_title": "Confirmar envio do comentário",
+    "ai_send_confirm_message": (
+        "Enviar o comentário do campo “{field}” em {host} pelo botão "
+        "“{button}”?\n\nTexto que será enviado:\n{text}"
+    ),
+    "ai_send_cancelled": "Envio cancelado. O texto continua no campo.",
+    "ai_sending": "Acionando o botão escolhido…",
+    "ai_send_requested": "A ação foi acionada. Confira na página se o comentário apareceu.",
+    "ai_send_failed": "O botão mudou ou não está mais disponível. O comentário não foi acionado.",
     "ai_truncated": "O texto da página foi cortado no limite configurado.",
     "ai_local_notice": "A solicitação vai para o serviço local configurado.",
     "ai_enter_question": "Digite uma pergunta sobre a página.",
@@ -888,13 +960,15 @@ TEXTO_UI = {
     ),
     "ai_cloud_consent_title": "Enviar texto para provedor externo?",
     "ai_cloud_consent_message": (
-        "O texto visível da página atual será enviado ao serviço externo "
-        "“{provider}”. Confira a política de dados desse serviço antes de continuar."
+        "O texto visível da página e rótulos/tipos dos campos, sem os valores "
+        "digitados, serão enviados ao serviço externo “{provider}”. Confira a "
+        "política de dados desse serviço antes de continuar."
     ),
     "ai_private_cloud_consent_message": (
-        "Esta janela é anônima. O texto visível da página será enviado ao serviço "
-        "externo “{provider}”. A confirmação será solicitada em cada uso; confira "
-        "a política de dados do serviço."
+        "Esta janela é anônima. O texto visível da página e rótulos/tipos dos "
+        "campos, sem os valores digitados, serão enviados ao serviço externo "
+        "“{provider}”. A confirmação será solicitada em cada uso; confira a "
+        "política de dados do serviço."
     ),
     "ai_consent_dismiss_checkbox": "Não mostrar novamente para esta conexão em janelas normais",
     "ai_cloud_service_required": "Cadastre e salve a chave nas configurações de IA antes de enviar.",
@@ -913,7 +987,16 @@ TEXTO_UI = {
     "about": "Sobre",
     "close_tab": "Fechar aba",
     "focus_address": "Focar endereço",
-    "favorite_toggle": "Adicionar/remover favorito",
+    "favorite_toggle": "Salvar ou editar favorito",
+    "favorite_editor_save_title": "Salvar favorito",
+    "favorite_editor_edit_title": "Editar favorito",
+    "favorite_editor_save_button": "Salvar",
+    "favorite_editor_name": "Nome",
+    "favorite_editor_url": "Endereço",
+    "favorite_editor_name_required": "Informe um nome para o favorito.",
+    "favorite_editor_url_invalid": (
+        "Informe um endereço válido começando com http:// ou https://."
+    ),
     "find_placeholder": "Localizar nesta página",
     "previous": "Anterior",
     "next": "Próximo",
@@ -946,6 +1029,17 @@ TEXTO_UI = {
     "browser_download_progress_unknown": (
         "O progresso ainda não está disponível."
     ),
+    "browser_download_indicator_progress": (
+        "{downloads_label} · {percent}%"
+    ),
+    "browser_download_indicator_partial": (
+        "{downloads_label} · {percent}% conhecido · "
+        "{unknown_count} sem tamanho"
+    ),
+    "browser_download_indicator_indeterminate": (
+        "{downloads_label} · progresso em andamento · "
+        "{unknown_count} sem tamanho"
+    ),
     "browser_downloads_open": "Abrir arquivo",
     "browser_downloads_open_folder": "Abrir pasta",
     "browser_downloads_remove": "Remover da lista",
@@ -964,6 +1058,7 @@ TEXTO_UI = {
         "O download foi cancelado.\n\nDetalhes: {error}"
     ),
     "favorite_added": "Favorito adicionado",
+    "favorite_updated": "Favorito atualizado",
     "favorite_removed": "Favorito removido",
     "history_cleared": "Histórico removido",
     "about_title": "Sobre o hen-Nave",
@@ -1223,7 +1318,9 @@ TEXTO_UI = {
     "theme_custom": "Personalizado",
     "theme_customize": "Personalizar cores e fontes…",
     "theme_custom_title": "Personalizar tema",
-    "theme_custom_description": "Personalize cores, fontes e tamanhos da interface.",
+    "theme_custom_description": (
+        "Personalize cores, fontes, tamanhos, abas e divisórias."
+    ),
     "theme_custom_colors": "Cores da interface",
     "theme_custom_fonts": "Fontes",
     "theme_custom_font_ui": "Fonte da interface",
@@ -1249,6 +1346,21 @@ TEXTO_UI = {
     "theme_color_danger": "Erro e fechar",
     "theme_color_private": "Modo anônimo",
     "theme_color_private_background": "Fundo do modo anônimo",
+    "theme_layout_border_style": "Abas e divisórias",
+    "theme_layout_border_solid": "Sólidas",
+    "theme_layout_border_dotted": "Pontilhadas",
+    "theme_layout_border_dashed": "Tracejadas",
+    "theme_layout_border_dot-dash": "Traço e ponto",
+    "theme_layout_border_dot-dot-dash": "Ponto, ponto e traço",
+    "theme_layout_border_double": "Duplas",
+    "theme_layout_border_groove": "Sulcadas",
+    "theme_layout_border_ridge": "Salientes",
+    "theme_layout_border_inset": "Rebaixadas",
+    "theme_layout_border_outset": "Elevadas",
+    "theme_layout_border_solid_dotted": "Pontilhada + base sólida",
+    "theme_layout_border_help": (
+        "Aplica-se às abas e às divisórias horizontais e verticais."
+    ),
     "theme_custom_metrics": "Tamanhos da interface",
     "theme_custom_metrics_hint": (
         "Abas e faixa inferior acompanham a fonte; a largura da barra direita "
@@ -1508,12 +1620,75 @@ EXPLORER_TEXTOS = {
     "preview_link": "Prévia desativada para links simbólicos.",
 }
 
+TEXTO_UI.update({
+    "hentube_home": "Início",
+    "hentube_tab": "hen-Tube",
+    "hentube_tab_tooltip": "Vídeos pessoais do hen-Tube",
+    "hentube_toggle": "Ativar ou desativar o hen-Tube",
+    "hentube_toggle_short": "Tube",
+    "hentube_history": "Histórico",
+    "hentube_subscriptions": "Inscrições",
+    "hentube_favorites": "Favoritos",
+    "hentube_settings": "Configurações",
+    "hentube_toggle_sidebar": "Mostrar ou ocultar o painel hen-Tube",
+    "hentube_search_placeholder": "Pesquisar vídeos ou canais",
+    "hentube_search": "Pesquisar",
+    "hentube_filter_all": "Todos",
+    "hentube_filter_shorts": "Shorts prováveis",
+    "hentube_filter_videos": "Vídeos normais",
+    "hentube_last_watched": "Escolha um vídeo ou continue de onde parou",
+    "hentube_continue": "Continuar assistindo",
+    "hentube_favorite": "Favoritar",
+    "hentube_remove_favorite": "Remover favorito",
+    "hentube_subscribe": "Inscrever-se",
+    "hentube_unsubscribe": "Inscrição ativa",
+    "hentube_sponsorblock": "Pular patrocínios",
+    "hentube_quality": "Qualidade",
+    "hentube_default_quality": "Qualidade padrão",
+    "hentube_no_login_note": (
+        "O hen-Tube não usa cookies nem a conta do navegador. "
+        "A reprodução e o histórico ficam separados."
+    ),
+    "hentube_side_home": (
+        "Pesquise vídeos. O hen-Tube não abre o site do YouTube "
+        "e não grava streams durante a reprodução."
+    ),
+    "hentube_shorts": "Shorts prováveis",
+    "hentube_videos": "Vídeos normais",
+    "hentube_load_more": "Carregar mais vídeos",
+    "hentube_search_empty": "Digite o que deseja pesquisar.",
+    "hentube_searching": "Buscando vídeos…",
+    "hentube_no_results": "Nenhum vídeo encontrado.",
+    "hentube_result_count": "{count} vídeos carregados.",
+    "hentube_generic_error": "Não foi possível concluir a operação.",
+    "hentube_recommendations_loading": "Carregando sugestões…",
+    "hentube_recommendations": "Recomendações das suas inscrições e do último vídeo.",
+    "hentube_discovery": "Sugestões para começar — pesquise para refinar.",
+    "hentube_history_cleared": "Histórico do hen-Tube apagado.",
+    "hentube_clear_history": "Limpar histórico",
+    "hentube_update_button": "Copiar comando para atualizar yt-dlp",
+    "hentube_update_command": (
+        'python -m pip install -U "yt-dlp[default,curl-cffi]"'
+    ),
+    "hentube_update_copied": "Comando de atualização copiado.",
+    "hentube_preparing_stream": "Preparando a reprodução…",
+    "hentube_changing_quality": "Trocando a qualidade…",
+    "hentube_playing": "Reproduzindo",
+    "hentube_download": "Baixar",
+    "hentube_resume_preview": "Último vídeo assistido",
+    "hentube_player_unavailable": "O player não está disponível neste ambiente.",
+})
+
 from .temas import (
+    CHAVE_BORDA_LAYOUT,
+    CHAVE_BORDA_LAYOUT_LEGADA,
     CHAVES_CORES_PERSONALIZADAS,
     CHAVES_FONTES_PERSONALIZADAS,
     CHAVES_METRICAS_PERSONALIZADAS,
+    CHAVES_OPCOES_PERSONALIZADAS,
     CHAVES_TEMA,
     CHAVE_TEMA_PERSONALIZADO,
+    ESTILOS_BORDAS_LAYOUT,
     TEMAS,
     TEMA_PADRAO,
     TEMA_PERSONALIZADO,

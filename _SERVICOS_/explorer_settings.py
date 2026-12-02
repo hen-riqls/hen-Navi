@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/explorer_settings.py
 """Persistência local da lista de nomes ignorados pelo Explorador."""
 
 from __future__ import annotations

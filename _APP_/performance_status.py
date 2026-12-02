@@ -1,15 +1,16 @@
+# 📁 _APP_/performance_status.py
 """Monitor compartilhado e leitura compacta de recursos na barra de status."""
 
-from PySide6.QtCore import QObject, QTimer, Qt, Signal
+from PySide6.QtCore import QObject, QThreadPool, QTimer, Qt, Signal
 from PySide6.QtWidgets import QLabel
 
 from _CONFIGURA_ import TEXTO_UI
 from _SERVICOS_.performance_diagnostics import (
     NetworkMetricsSampler,
-    NetworkMetricsUnavailable,
     ProcessMetricsUnavailable,
     ProcessTreeSampler,
 )
+from _THREADS_.performance_worker import PerformanceSampleTask
 
 
 class PerformanceMonitor(QObject):
@@ -23,6 +24,9 @@ class PerformanceMonitor(QObject):
         self._sampler = None
         self._network_sampler = None
         self._started = False
+        self._stopping = False
+        self._sample_in_flight = False
+        self._sample_task = None
         self._snapshot = {
             "cpu_percent": None,
             "memory_bytes": None,
@@ -49,55 +53,72 @@ class PerformanceMonitor(QObject):
         if self._started:
             return
         self._started = True
+        self._stopping = False
         self._sample_timer.start()
         QTimer.singleShot(0, self.refresh)
 
     def stop(self):
+        self._stopping = True
         self._sample_timer.stop()
 
     def refresh(self):
-        if self._snapshot["error"]:
+        if (
+            self._snapshot["error"]
+            or self._stopping
+            or self._sample_in_flight
+        ):
             return
         try:
             if self._sampler is None:
                 self._sampler = ProcessTreeSampler()
-            self._snapshot = self._sampler.sample()
-            self._snapshot["error"] = ""
+            if self._network_sampler is None:
+                self._network_sampler = NetworkMetricsSampler()
         except ProcessMetricsUnavailable as error:
-            self._snapshot = {
-                "cpu_percent": None,
-                "memory_bytes": None,
-                "process_count": None,
-                "partial": False,
-                "error": str(error),
-                "network_sampled": False,
-                "network_ip_addresses": (),
-                "network_download_bytes_per_second": None,
-                "network_upload_bytes_per_second": None,
-                "network_downloaded_bytes": 0,
-                "network_uploaded_bytes": 0,
-                "network_error": str(error),
-            }
-            self._sample_timer.stop()
-        if not self._snapshot["error"]:
-            try:
-                if self._network_sampler is None:
-                    self._network_sampler = NetworkMetricsSampler()
-                self._snapshot.update(self._network_sampler.sample())
-                self._snapshot["network_error"] = ""
-            except NetworkMetricsUnavailable as error:
-                self._snapshot.update(
-                    {
-                        "network_ip_addresses": (),
-                        "network_sampled": False,
-                        "network_download_bytes_per_second": None,
-                        "network_upload_bytes_per_second": None,
-                        "network_downloaded_bytes": 0,
-                        "network_uploaded_bytes": 0,
-                        "network_error": str(error),
-                    }
-                )
+            self._set_unavailable(str(error))
+            return
+
+        self._sample_in_flight = True
+        self._sample_task = PerformanceSampleTask(
+            self._sampler,
+            self._network_sampler,
+        )
+        self._sample_task.signals.sample_ready.connect(self._on_sample_ready)
+        self._sample_task.signals.sample_failed.connect(self._on_sample_failed)
+        self._sample_task.signals.finished.connect(self._on_sample_finished)
+        QThreadPool.globalInstance().start(self._sample_task)
+
+    def _set_unavailable(self, error: str):
+        self._snapshot = {
+            "cpu_percent": None,
+            "memory_bytes": None,
+            "process_count": None,
+            "partial": False,
+            "error": error,
+            "network_sampled": False,
+            "network_ip_addresses": (),
+            "network_download_bytes_per_second": None,
+            "network_upload_bytes_per_second": None,
+            "network_downloaded_bytes": 0,
+            "network_uploaded_bytes": 0,
+            "network_error": error,
+        }
+        self._sample_timer.stop()
         self.updated.emit(self.snapshot)
+
+    def _on_sample_ready(self, snapshot: dict):
+        if self._stopping:
+            return
+        self._snapshot = dict(snapshot)
+        self._snapshot["error"] = ""
+        self.updated.emit(self.snapshot)
+
+    def _on_sample_failed(self, error: str):
+        if not self._stopping:
+            self._set_unavailable(error)
+
+    def _on_sample_finished(self):
+        self._sample_task = None
+        self._sample_in_flight = False
 
 
 class PerformanceStatusReadout(QLabel):

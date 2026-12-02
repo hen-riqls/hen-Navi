@@ -1,21 +1,24 @@
+# 📁 _BROWSER_/page.py
 """Página WebEngine com políticas de navegação, permissões e uploads."""
 
 from __future__ import annotations
 
 import os
 
-from _APP_.inspector import inspection_pick_marker
+from _APP_.barra_direita_tools.inspector import inspection_pick_marker
 from _APP_.password_manager import (
     PASSWORD_SAVE_SUBMIT_MARKER,
     PASSWORD_SAVE_SUBMIT_SCRIPT,
 )
 from _CONFIGURA_ import ESQUEMA_INTERNO, TEXTO_UI
 from _LOGS_ import log
+from _SERVICOS_.external_protocols import is_external_protocol_scheme
 from _SERVICOS_.folder_upload import collect_folder_upload_files
 from _ULTILIDADES_.explorer import Explorer
-from _ULTILIDADES_.popups import popup_pergunta
+from _ULTILIDADES_.popups import popup_aviso, popup_pergunta
 from _ULTILIDADES_.utils import is_http_url
 from PySide6.QtCore import QMimeDatabase, QUrl, QUrlQuery, Signal
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import (
@@ -47,7 +50,9 @@ class BrowserPage(QWebEnginePage):
         self.home_file_path = os.path.realpath(home_file_path)
         self.is_start_page_active = start_page
         self.restore_pending = restored
+        self.download_return_page = None
         self._search_suggestions_channel = None
+        self._external_protocol_navigation_pending = False
         self.fullScreenRequested.connect(browser_window._on_fullscreen_requested)
         self.permissionRequested.connect(self._on_permission_requested)
         if not browser_window.private:
@@ -237,6 +242,9 @@ class BrowserPage(QWebEnginePage):
         is_main_frame: bool,
     ) -> bool:
         scheme = url.scheme().lower()
+        if not is_main_frame and is_external_protocol_scheme(scheme):
+            return False
+
         if scheme == "file":
             if not is_main_frame:
                 return False
@@ -281,7 +289,67 @@ class BrowserPage(QWebEnginePage):
 
         if scheme == "about" and url.toString().lower() == "about:blank":
             return True
+
+        if is_external_protocol_scheme(scheme):
+            if (
+                navigation_type
+                != QWebEnginePage.NavigationType.NavigationTypeLinkClicked
+            ):
+                return False
+            self._open_external_protocol(url)
+            self._external_protocol_navigation_pending = True
+            return False
+
         return False
+
+    def consume_external_protocol_navigation(self) -> bool:
+        """Identifica o loadFinished falso causado por um link externo recusado."""
+        pending = self._external_protocol_navigation_pending
+        self._external_protocol_navigation_pending = False
+        return pending
+
+    def _open_external_protocol(self, url: QUrl) -> None:
+        scheme = url.scheme().lower()
+        if not is_external_protocol_scheme(scheme):
+            return
+
+        message = TEXTO_UI["external_protocol_message"].format(
+            scheme=scheme,
+            private_note=(
+                f"\n\n{TEXTO_UI['external_protocol_private_note']}"
+                if self.browser_window.private
+                else ""
+            ),
+        )
+        answer = popup_pergunta(
+            TEXTO_UI["external_protocol_title"],
+            message,
+            self.browser_window,
+            botao_padrao=QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        if QDesktopServices.openUrl(url):
+            log.info(
+                "BrowserPage",
+                "_open_external_protocol",
+                f"Solicitação encaminhada ao sistema: {scheme}.",
+            )
+            return
+
+        log.aviso(
+            "BrowserPage",
+            "_open_external_protocol",
+            f"O sistema não abriu um aplicativo para o protocolo {scheme}.",
+        )
+        popup_aviso(
+            TEXTO_UI["external_protocol_open_error_title"],
+            TEXTO_UI["external_protocol_open_error_message"].format(
+                scheme=scheme
+            ),
+            self.browser_window,
+        )
 
     def createWindow(self, window_type):
         return self.browser_window._create_popup_page(window_type)

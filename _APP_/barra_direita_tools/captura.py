@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/captura.py
 """Captura assíncrona de páginas e gravação de imagens/PDF."""
 
 from __future__ import annotations

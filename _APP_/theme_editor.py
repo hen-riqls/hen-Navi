@@ -1,9 +1,11 @@
+# 📁 _APP_/theme_editor.py
 """Editor visual para as cores e fontes do tema personalizado."""
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QColorDialog,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -24,6 +26,8 @@ from _CONFIGURA_ import (
     CHAVES_CORES_PERSONALIZADAS,
     CHAVES_FONTES_PERSONALIZADAS,
     CHAVES_METRICAS_PERSONALIZADAS,
+    CHAVES_OPCOES_PERSONALIZADAS,
+    ESTILOS_BORDAS_LAYOUT,
     TEXTO_UI,
 )
 from _CONFIGURA_.theme_engine import normalizar_tema_personalizado, obter_tema
@@ -47,6 +51,7 @@ class CustomThemeDialog(QDialog):
                 *CHAVES_CORES_PERSONALIZADAS,
                 *CHAVES_FONTES_PERSONALIZADAS,
                 *CHAVES_METRICAS_PERSONALIZADAS,
+                *CHAVES_OPCOES_PERSONALIZADAS,
             )
         }
         self._color_buttons: dict[str, QPushButton] = {}
@@ -115,6 +120,33 @@ class CustomThemeDialog(QDialog):
             color_grid.addWidget(label, row, column)
             color_grid.addWidget(button, row, column + 1)
             self._render_color_button(key)
+        layout_border_row = (len(CHAVES_CORES_PERSONALIZADAS) - 1) // 2
+        layout_border_label = QLabel(
+            TEXTO_UI["theme_layout_border_style"],
+            color_fields,
+        )
+        self.layout_border_style_combo = QComboBox(color_fields)
+        self.layout_border_style_combo.setObjectName("layoutBorderStyleCombo")
+        self.layout_border_style_combo.setToolTip(
+            TEXTO_UI["theme_layout_border_help"]
+        )
+        for style in ESTILOS_BORDAS_LAYOUT:
+            self.layout_border_style_combo.addItem(
+                TEXTO_UI[f"theme_layout_border_{style}"],
+                style,
+            )
+        self.layout_border_style_combo.setCurrentIndex(
+            self.layout_border_style_combo.findData(
+                self._values["layout_border_style"]
+            )
+        )
+        layout_border_label.setBuddy(self.layout_border_style_combo)
+        color_grid.addWidget(layout_border_label, layout_border_row, 2)
+        color_grid.addWidget(
+            self.layout_border_style_combo,
+            layout_border_row,
+            3,
+        )
         color_scroll.setWidget(color_fields)
         colors_layout.addWidget(color_scroll)
         layout.addWidget(colors_group, 1)
@@ -208,6 +240,9 @@ class CustomThemeDialog(QDialog):
         values = dict(self._values)
         values["font_ui"] = self.ui_font_combo.currentFont().family()
         values["font_content"] = self.content_font_combo.currentFont().family()
+        values["layout_border_style"] = (
+            self.layout_border_style_combo.currentData()
+        )
         values.update({
             key: spin.value()
             for key, spin in self._metric_spins.items()

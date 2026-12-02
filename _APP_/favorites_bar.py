@@ -1,3 +1,4 @@
+# 📁 _APP_/favorites_bar.py
 """Barra compacta de favoritos para o rodapé do navegador."""
 
 from __future__ import annotations

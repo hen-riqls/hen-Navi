@@ -1,3 +1,4 @@
+# 📁 _THREADS_/explorer_worker.py
 """Tarefas cooperativas do Explorador; não acessam widgets."""
 
 from __future__ import annotations

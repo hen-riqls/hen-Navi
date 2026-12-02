@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/performance_diagnostics.py
 """Medições locais de desempenho sem registrar endereços ou conteúdo de páginas."""
 
 from collections import defaultdict, deque

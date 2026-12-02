@@ -1,3 +1,4 @@
+# 📁 _APP_/Navegador/abas.py
 """Abas móveis e fecháveis do navegador."""
 
 from PySide6.QtCore import QTimer, Qt
@@ -15,6 +16,7 @@ class BrowserTabBar(QTabBar):
         self._window_position = None
         self._drag_started = False
         self._system_move_started = False
+        self._pressed_pinned_tab = False
         self.tabMoved.connect(self._schedule_new_tab_button_position)
 
     def set_new_tab_button(self, button):
@@ -71,6 +73,11 @@ class BrowserTabBar(QTabBar):
 
     def mousePressEvent(self, event):
         position = event.position().toPoint()
+        tab_index = self.tabAt(position)
+        self._pressed_pinned_tab = (
+            tab_index >= 0
+            and self.tabData(tab_index) == "hen-tube-pinned"
+        )
         if (
             event.button() == Qt.MouseButton.LeftButton
             and self._is_empty_drag_area(position)
@@ -85,6 +92,9 @@ class BrowserTabBar(QTabBar):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        if self._pressed_pinned_tab:
+            event.accept()
+            return
         if (
             self._drag_origin is None
             or not event.buttons() & Qt.MouseButton.LeftButton
@@ -111,6 +121,12 @@ class BrowserTabBar(QTabBar):
         event.accept()
 
     def mouseReleaseEvent(self, event):
+        was_pinned = self._pressed_pinned_tab
+        self._pressed_pinned_tab = False
+        if was_pinned:
+            super().mouseReleaseEvent(event)
+            event.accept()
+            return
         if (
             event.button() == Qt.MouseButton.LeftButton
             and self._drag_origin is not None
@@ -172,6 +188,39 @@ class BrowserTabs(QTabWidget):
         self.setTabsClosable(True)
         self.setMovable(True)
         self._browser_tab_bar.setExpanding(False)
+        self._pinned_widgets = set()
+        self._browser_tab_bar.tabMoved.connect(self._restore_pinned_tabs)
+
+    def add_pinned_tab(self, widget, label: str) -> int:
+        """Adds a pinned widget before ordinary, movable browser tabs."""
+        index = self.insertTab(0, widget, label)
+        self._pinned_widgets.add(widget)
+        self._browser_tab_bar.setTabData(index, "hen-tube-pinned")
+        self._browser_tab_bar.setTabButton(
+            index,
+            self._browser_tab_bar.ButtonPosition.RightSide,
+            None,
+        )
+        return index
+
+    def is_pinned(self, widget) -> bool:
+        return widget in self._pinned_widgets
+
+    def unpin_tab(self, widget) -> None:
+        self._pinned_widgets.discard(widget)
+        index = self.indexOf(widget)
+        if index >= 0:
+            self._browser_tab_bar.setTabData(index, None)
+
+    def _restore_pinned_tabs(self, *_):
+        for target_index, widget in enumerate(
+            item
+            for item in self._pinned_widgets
+            if self.indexOf(item) >= 0
+        ):
+            current_index = self.indexOf(widget)
+            if current_index != target_index:
+                self._browser_tab_bar.moveTab(current_index, target_index)
 
     def set_new_tab_button(self, button):
         self._browser_tab_bar.set_new_tab_button(button)

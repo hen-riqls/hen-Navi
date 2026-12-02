@@ -1,3 +1,4 @@
+# 📁 _APP_/ai_config.py
 """Diálogos para cadastrar provedores sem expor chaves já salvas."""
 
 from __future__ import annotations

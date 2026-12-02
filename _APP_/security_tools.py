@@ -1,3 +1,4 @@
+# 📁 _APP_/security_tools.py
 """Ferramentas manuais de diagnóstico seguro para a página atual."""
 
 from __future__ import annotations

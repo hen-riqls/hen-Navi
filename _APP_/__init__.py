@@ -1,4 +1,4 @@
-# _APP_/__init__.py
+# 📁 _APP_/__init__.py
 """
 _APP_ — Janela principal e toda a interface gráfica do projeto.
 

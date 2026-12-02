@@ -1,4 +1,4 @@
-# _THREADS_/thread_manager.py
+# 📁 _THREADS_/thread_manager.py
 """
 ThreadManager — Gerenciador central de todas as threads do projeto.
 

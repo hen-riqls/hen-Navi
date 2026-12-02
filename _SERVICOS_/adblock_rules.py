@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/adblock_rules.py
 """Parser e casamento de domínios para a lista simples do bloqueador."""
 
 from __future__ import annotations

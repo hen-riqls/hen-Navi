@@ -1,3 +1,4 @@
+# 📁 _APP_/barra_direita_tools/download_video.py
 """Painel lateral para processar mídia da aba atual."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# _LOGS_/log.py
+# 📁 _LOGS_/log.py
 """
 Logger — Singleton de logging unificado do projeto.
 

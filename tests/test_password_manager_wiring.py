@@ -1,3 +1,4 @@
+# 📁 tests/test_password_manager_wiring.py
 import ast
 import unittest
 from pathlib import Path
@@ -15,11 +16,17 @@ class PasswordManagerWiringTests(unittest.TestCase):
         cls.page_source = (
             PROJECT_ROOT / "_BROWSER_" / "page.py"
         ).read_text(encoding="utf-8")
+        cls.menus_source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_menus.py"
+        ).read_text(encoding="utf-8")
         cls.password_source = (
             PROJECT_ROOT / "_APP_" / "password_manager.py"
         ).read_text(encoding="utf-8")
         cls.config_source = (
             PROJECT_ROOT / "_CONFIGURA_" / "__init__.py"
+        ).read_text(encoding="utf-8")
+        cls.project_doc = (
+            PROJECT_ROOT / "nucleo" / "_DOC_PROJETO.txt"
         ).read_text(encoding="utf-8")
         cls.password_tree = ast.parse(cls.password_source)
         cls.dialog_class = next(
@@ -59,7 +66,7 @@ class PasswordManagerWiringTests(unittest.TestCase):
     def test_password_manager_is_disabled_for_private_windows(self):
         self.assertIn(
             'self.password_manager_action.setEnabled(not self.private)',
-            self.browser_source,
+            self.menus_source,
         )
         open_manager = next(
             node
@@ -134,8 +141,11 @@ class PasswordManagerWiringTests(unittest.TestCase):
         self.assertIn('"password_save_not_now": "Agora não"', self.config_source)
 
     def test_private_window_policy_is_documented(self):
-        self.assertIn("password_manager_action.setEnabled(not self.private)", self.browser_source)
-        self.assertIn("password_manager", self.config_source)
+        self.assertIn(
+            "self.password_manager_action.setEnabled(not self.private)",
+            self.menus_source,
+        )
+        self.assertIn("não funciona em janelas anônimas", self.project_doc)
 
 
 if __name__ == "__main__":

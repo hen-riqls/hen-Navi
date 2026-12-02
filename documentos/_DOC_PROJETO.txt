@@ -1,3 +1,4 @@
+# 📁 documentos/_DOC_PROJETO.txt
 ════════════════════════════════════════════════════════════════════════════════
   DOCUMENTAÇÃO DO PROJETO
 ════════════════════════════════════════════════════════════════════════════════
@@ -43,18 +44,20 @@ _APPDATA_/
   Metadados de provedores não incluem chaves ou tokens.
 
 _THREADS_/
-  Base class ThreadSegura e gerenciador central ThreadManager.
-  Todas as threads do projeto herdam ThreadSegura; exceções em run() são
-  capturadas e registradas.
-  Inclui os workers canceláveis do assistente de página e do Explorador local.
+  Base class ThreadSegura para QThreads longas e gerenciador central ThreadManager.
+  Tarefas curtas usam QRunnable em pool de threads e devolvem resultados por sinais.
+  Exceções em run() de ThreadSegura são capturadas e registradas. Inclui workers
+  canceláveis do assistente e do Explorador local e a amostragem de desempenho.
 
 _APP_/
-  Interface da janela principal, painéis de anotações/IA e diálogos do
-  bloqueador e das conexões de IA. _APP_/ai_config.py preenche os presets dos
-  provedores e consulta modelos do Ollama no serviço local.
+  Interface da janela principal, painéis de anotações e diálogo do bloqueador.
   password_manager.py oferece salvar após envio de formulário de login HTTPS;
   exige confirmação, usa a origem exata e não funciona em janelas anônimas.
   O preenchimento continua sendo iniciado pelo usuário.
+  page.py encaminha links de protocolos externos clicados em páginas ao
+  aplicativo associado pelo sistema operacional, somente após confirmação.
+  Esquemas internos do navegador são bloqueados; janelas anônimas avisam que o
+  aplicativo externo não herda o modo privado.
   O botão de tradução da barra usa o provedor ativo e apresenta a resposta no
   painel da IA, sem substituir a página original.
   barra_direita_tools/dialogs.py contém as janelas de histórico e favoritos;
@@ -70,14 +73,19 @@ _APP_/
   O fundo e a separação visual do card usam as cores do tema ativo. O menu
   principal agrupa diagnósticos, segurança/privacidade do site, senhas, painel de
   desempenho e ações do bloqueador em “Segurança e desempenho”; “Configurações”
-  fica separado no fim do menu.
+  fica separado no fim do menu. O menu permite abrir a página HTTP(S) atual
+  externamente; no Windows usa o Microsoft Edge e, nos outros sistemas, o
+  navegador padrão. Cookies e sessão não são compartilhados, e o modo anônimo
+  exige confirmação antes de enviar a URL para fora do hen-Nave.
   startpage.py e private_startpage.py criam as páginas iniciais normal e anônima.
   O formulário da página inicial envia a busca pelo QWebChannel e a execução é
   postergada para fora do callback de navegação do QtWebEngine.
-  explorer_tab.py fornece a aba nativa local, com árvore hierárquica expansível,
+  barra_direita_tools/explorer_tab.py fornece a aba nativa local, com árvore hierárquica expansível,
   seleção recursiva, prévia, cópia e salvamento da estrutura de nomes e contagens.
   barra_direita_tools/browser_downloads.py mantém o painel do histórico comum e temporário anônimo,
-  com progresso ao vivo e estados de conclusão, cancelamento e falha.
+  com progresso ao vivo e estados de conclusão, cancelamento e falha. O botão
+  Downloads da barra direita mostra um aro de progresso animado; o tooltip indica
+  a quantidade de arquivos ativos e a porcentagem disponível.
   barra_direita_tools/captura.py fornece as ações funcionais de captura visível,
   captura completa e gravação em PDF.
   Navegador/abas.py configura abas móveis e fecháveis. Início é uma página comum
@@ -85,8 +93,10 @@ _APP_/
   barra. A faixa custom reserva o espaço do botão + logo após a última aba,
   inclusive quando há uma única, e reposiciona o botão quando a faixa aparece ou
   as abas mudam. O + cria uma única aba selecionada que carrega a página inicial.
-  Ctrl+T mantém esse comportamento; cada aba continua com seu próprio botão de
-  fechar.
+  Links de favoritos e recentes na página Início navegam na própria aba; Ctrl+T
+  mantém o comportamento do +. Cada aba continua com seu próprio botão de fechar.
+  Na inicialização, sessões com URLs salvas restauram somente essas abas, sem
+  inserir uma aba Início extra; sem URLs salvas, abre a página inicial.
   inspector.py fornece o inspetor DOM próprio; security_tools.py fornece o
   DevTools do Chromium com controle distinto e diagnóstico manual de endereço,
   cabeçalhos HTTP e certificado TLS. site_privacy.py consulta as permissões
@@ -96,9 +106,43 @@ _APP_/
   Mensagens temporárias de carregamento/aviso substituem as métricas nesse espaço
   e, após o timeout, as métricas voltam; a amostragem é compartilhada pelo app.
 
+_BROWSER_/
+  Divide a janela do navegador por responsabilidade: abas, navegação, histórico e
+  favoritos, downloads, captura, painéis, menus, layout e solicitações de IA.
+  page.py concentra a página WebEngine e suas políticas; profile_lifecycle.py
+  mantém o ciclo de vida dos perfis anônimos. controller.py contém BrowserController,
+  seus mixins e a configuração de perfis, temas, bloqueador, páginas iniciais e
+  ciclo de janelas/sessão. browser.py mantém a API compatível e ainda contém a
+  classe BrowserWindow e sua coordenação com os mixins. A estrela abre o formulário
+  preenchido para salvar/editar nome e endereço do favorito; não remove um favorito
+  existente. Abas temporárias em branco para downloads usam o fundo do tema e são
+  fechadas ao iniciar/cancelar o salvamento. Pop-ups de autenticação mantêm o perfil
+  de origem e são trazidos à frente com foco.
+
+_APP_/barra_direita_tools/
+  Contém os componentes e o RightToolsManager. ExplorerTab e PageInspectorDock
+  têm implementações canônicas no pacote. _APP_/explorer_tab.py e
+  _APP_/inspector.py reexportam os caminhos antigos. browser.py consome
+  ExplorerTab pelo pacote, e _BROWSER_/page.py consome pelo mesmo pacote o
+  marcador de seleção do Inspetor.
+
+_IA_/
+  Reúne o código específico da inteligência artificial: painel, configurações
+  dos provedores, armazenamento seguro de credenciais, cliente HTTP, workers e
+  integração das solicitações com as páginas e a janela do navegador. page_forms.py
+  lê rótulos/tipos de campos visíveis sem enviá-los à IA e preenche somente após
+  seleção e confirmação. Após o preenchimento, pode acionar uma única ação de
+  comentário identificada por rótulos conhecidos, somente depois de mostrar a
+  página, o campo, o botão e o texto completo e obter confirmação final. O texto
+  da confirmação é lido localmente, não é reenviado à IA e é limitado a 2.000
+  caracteres. Não há curtidas, rolagem automática, comentários em lote ou
+  repetição automática; campos não reconhecidos ficam para envio manual.
+  txt_doc_IA.txt descreve as capacidades atuais e os pedidos ainda não
+  implementados.
+
 _SERVICOS_/
-  Serviços sem interface: adblocker.py/adblock_rules.py, ai_service.py,
-  ai_provider_store.py, secure_keyring.py, web_credential_store.py e
+  Serviços sem interface: adblocker.py/adblock_rules.py, secure_keyring.py,
+  web_credential_store.py e
   security_analysis.py e video_download.py. Senhas de sites e chaves de IA usam
   o keyring do sistema; os arquivos de configuração guardam somente metadados.
   explorer_filesystem.py lista e conta metadados, aplica limites e valida a raiz
@@ -107,24 +151,37 @@ _SERVICOS_/
   performance_diagnostics.py registra durações e mantém estatísticas agregadas
   da sessão; graphics_diagnostics.py filtra em memória os dados gráficos
   publicados pelo QtWebEngine e oferece uma consulta WebGL/WebGPU local acionada
-  pelo usuário. performance_status.py usa psutil para amostrar CPU/memória do
-  processo e filhos Chromium a cada 3 segundos, sem URLs ou títulos de páginas.
+  pelo usuário. performance_status.py agenda a cada 3 segundos uma tarefa em pool
+  de threads para amostrar CPU/memória do processo e filhos Chromium sem bloquear
+  a interface e sem coletar URLs ou títulos de páginas.
   O painel de desempenho também mostra os IPs locais e contadores de tráfego
   agregados de todas as interfaces; não consulta serviços externos nem grava
   essas informações.
 
 _ULTILIDADES_/
   Ícones, pop-ups padronizados, Explorer próprio de arquivos/pastas e funções
-  reutilizáveis de URL, captura e host.
+  reutilizáveis de URL, captura e host. No Explorer, a lista de arquivos usa fundo
+  uniforme e mais espaçamento vertical entre linhas. A coluna de locais agrupa
+  Início/Área de Trabalho, Documentos, downloads/mídias e computador/unidades, com
+  no máximo três divisórias.
 
 _CONFIGURA_/theme_engine.py
-  Geração dos estilos Qt/CSS usando os temas configurados.
+  Geração dos estilos Qt/CSS usando os temas configurados. A página do navegador
+  não tem a linha entre a barra de navegação e a faixa de abas. A linha horizontal
+  fica abaixo das abas, no início do painel de conteúdo; o rodapé desse painel não
+  recebe linha, e as divisórias verticais seguem a opção do tema. A opção escolhida
+  também controla o contorno da aba selecionada; as demais não têm borda. Há estilos
+  sólidos, pontilhados, tracejados, dupla, traço-ponto, ponto-ponto-traço e estilos
+  de relevo; a opção combinada mantém a base sólida e as laterais pontilhadas.
+  Aplica-se a todos os temas e janelas.
 
 browser.py
-  Controlador de janelas/perfis, páginas WebEngine, downloads, bloqueador,
-  zoom, busca, tela cheia, persistência da sessão e integração dos painéis
-  laterais. A montagem visual da barra vertical está separada em
-  _APP_/barra_direita_tools/sidebar.py. A barra superior conserva marca,
+  Mantém a API pública usada por main.py (BrowserController,
+  register_custom_url_scheme e BrowserWindow), importando BrowserController de
+  _BROWSER_/controller.py. Ainda contém a classe BrowserWindow e a coordenação
+  de seus mixins. A montagem visual da barra vertical está separada em
+  _APP_/barra_direita_tools/sidebar.py, e
+  RightToolsManager coordena os painéis e callbacks. A barra superior conserva marca,
   navegação e endereço, seguidos por escudo, economia de dados e favoritos; um
   separador antecede Minimizar, Maximizar/restaurar e Fechar.
   A barra vertical reúne captura, ferramentas de página, painéis e manutenção. Sua largura é fixa e
@@ -134,10 +191,13 @@ browser.py
   O botão de tradução na barra solicita a tradução do texto visível
   usando o provedor de IA ativo. Downloads comuns são persistidos; downloads
   anônimos ficam em memória. Links de download que abrem uma aba temporária
-  fecham somente essa aba depois que o usuário aceita o download. O painel de IA
-  é criado durante a montagem da interface, antes da criação das abas. O DevTools
-  embutido acompanha a aba selecionada somente enquanto o painel está visível e
-  se desconecta ao ocultar o painel, evitando consultas a quadros já encerrados.
+   fecham somente essa aba ao aceitar ou cancelar o download e retornam à aba que
+   abriu o link. O painel de IA
+   é criado durante a montagem da interface, antes da criação das abas. O painel
+   DevTools embutido é criado apenas quando aberto pela primeira vez; acompanha a
+   aba selecionada somente enquanto está visível e se desconecta ao ocultar,
+   evitando uma segunda visualização WebEngine na inicialização e consultas a
+   quadros já encerrados.
   Pop-ups solicitados como janela ou diálogo recebem uma janela Qt própria, com
   o mesmo perfil da página de origem; pop-ups de aba continuam usando abas.
 
@@ -152,11 +212,11 @@ _SERVICOS_/video_download.py
 _THREADS_/video_download.py
   Executa análise e download sem bloquear a interface.
 
-_SERVICOS_/ai_service.py
+_IA_/service.py
   Cliente HTTP sem streaming para Ollama e APIs OpenAI-compatible; valida URLs,
   bloqueia redirecionamentos, limita texto/resposta e não registra conteúdo.
 
-_SERVICOS_/ai_provider_store.py
+_IA_/provider_store.py
   Salva metadados de provedores no AppData e credenciais somente no keyring do SO.
 
 _APPDATA_/storage.py
@@ -174,10 +234,17 @@ _ULTILIDADES_/site_utils.py
 _APP_/private_startpage.py
   Criação e limpeza de arquivos temporários da página inicial anônima.
 
-_APP_/explorer_tab.py
+_APP_/barra_direita_tools/explorer_tab.py
   Aba Qt nativa do Explorador local, com árvore hierárquica, expansão sob demanda,
   seleção recursiva e prévia/cópia da estrutura textual. As leituras rodam no QRunnable
   _THREADS_/explorer_worker.py.
+
+_APP_/explorer_tab.py
+  Reexportação de compatibilidade da API de ExplorerTab.
+
+_APP_/barra_direita_tools/inspector.py
+  Inspetor DOM próprio da página; o caminho antigo _APP_/inspector.py reexporta
+  PageInspectorDock e inspection_pick_marker.
 
 _APP_/startpage.py
   HTML local da página inicial; escapa valores dinâmicos e aceita somente
@@ -230,6 +297,9 @@ DECISÕES DE ARQUITETURA
   - A página inicial é um arquivo local em AppData, não setHtml; o esquema
     hennave://search é interceptado pela subclasse QWebEnginePage.
   - Somente URLs HTTP(S) entram em histórico, favoritos e sessão.
+  - Ao restaurar uma sessão normal, não se cria uma aba inicial adicional:
+    somente as URLs HTTP(S) salvas são abertas. Se não houver URLs salvas,
+    a janela começa na página inicial local.
   - Pesquisas são guardadas localmente somente após serem enviadas em janelas
     normais, limitadas às 50 mais recentes; limpar o histórico também as apaga.
     Janelas anônimas não persistem nem recebem sugestões dessas pesquisas.
@@ -237,6 +307,16 @@ DECISÕES DE ARQUITETURA
   - Janelas de pop-up solicitadas como janela ou diálogo usam uma view com o
     perfil da origem, para preservar a sessão de autenticação sem compartilhar
     dados entre perfis normal e anônimo.
+  - A ação “Abrir página em navegador externo” envia somente a URL HTTP(S)
+    atual ao navegador externo; no Windows abre o Edge, nos outros sistemas usa
+    o navegador padrão. Ela não copia cookies nem transfere a sessão.
+    Em janela anônima, exige confirmação porque o navegador externo pode gravar
+    histórico e cookies fora do perfil temporário do hen-Nave.
+   - Links clicados com protocolos externos (por exemplo `magnet:` e `mailto:`)
+     só são encaminhados ao aplicativo associado pelo sistema operacional após
+     confirmação. O hen-Nave não escolhe nem instala aplicativos. Esquemas
+     internos/perigosos são bloqueados; links de arquivos `.torrent` continuam
+     como downloads e precisam ser abertos manualmente.
   - A lista de bloqueio inicial é local e pequena; nenhuma URL pública vem
     configurada por padrão.
   - Contadores do bloqueador são protegidos por lock e enviados à interface
@@ -258,11 +338,14 @@ DECISÕES DE ARQUITETURA
   - O Explorer guarda a última pasta e locais recentes na configuração do AppData
     e restaura a localização na próxima sessão normal. Janelas anônimas não leem
     nem gravam esse estado.
-  - O assistente e o tradutor só coletam `document.body.innerText` após ação
-    explícita; não persistem prompt, texto da página, histórico de conversa ou
-    resposta. Conversas por aba vivem apenas na memória da janela. A tradução
-    usa o provedor ativo e o mesmo consentimento explícito para serviços na nuvem;
-    a página original não é alterada.
+  - O assistente e o tradutor só coletam texto visível e rótulos/tipos de campos
+    após ação explícita; valores atuais dos campos não são coletados. Prompt,
+    contexto, histórico e resposta não são persistidos. Conversas por aba vivem
+    apenas na memória da janela. O preenchimento de texto exige escolha do campo
+   e confirmação. O envio individual de comentário exige nova confirmação do
+   texto completo e do botão; outros formulários não são enviados automaticamente.
+    A tradução usa o provedor ativo e o mesmo consentimento explícito para serviços
+    na nuvem; a página original não é alterada.
   - A oferta de salvar login é instalada apenas no quadro principal de páginas
     HTTPS em janelas normais. Ao enviar um formulário com senha preenchida, o
     envio pausa enquanto o usuário escolhe salvar ou cancelar; a senha só vai ao
@@ -297,7 +380,8 @@ DECISÕES DE ARQUITETURA
     nem dados de outros domínios.
   - O diagnóstico de desempenho registra somente tempos de etapas internas,
     categoria do esquema, duração e sucesso da navegação. Não registra URL, título
-    ou conteúdo da página. Um monitor compartilhado atualiza CPU/RAM a cada três
+      ou conteúdo da página. Tentativas de abrir aplicativos por protocolo externo
+      não contam como falha de carregamento web. Um monitor compartilhado atualiza CPU/RAM a cada três
     segundos no canto direito da faixa de favoritos; mensagens temporárias ocupam
     o mesmo espaço, e o painel lateral reutiliza a amostra. Os valores não são
     persistidos. Como `chrome://gpu` falhou e abriu uma aba branca,
@@ -321,6 +405,33 @@ DECISÕES DE ARQUITETURA
     respeitam limites configurados de itens, tempo, profundidade, linhas e
     caracteres. A lista de ignorados fica no AppData e também é usada em janelas
     anônimas; ignorar nomes apenas os oculta.
+  - O hen-Tube é um QWidget em aba fixa, sem QtWebEngine, login, cookies ou
+    histórico web. O botão global persiste a ativação; ao desligar, remove a aba
+    e encerra o player e as tarefas. Janelas anônimas usam SQLite `:memory:`,
+    sem persistir histórico, progresso, cache, favoritos ou inscrições.
+  - O motor independente fica em `_HENTUBE_`; a interface e o player ficam em
+    `_APP_/hen_tube`. O cache local dura seis horas, guarda apenas metadados
+    permitidos e miniaturas, e nunca grava URLs temporárias de stream.
+  - Em perfis sem histórico ou inscrições, a abertura faz uma busca ampla de
+    descoberta para preencher a grade; com dados locais, usa recomendações
+    personalizadas. A interface informa qual fluxo está carregando ou exibindo;
+    recomendações e buscas continuam carregando páginas ao rolar as listas.
+  - A reprodução não grava arquivos: usa um stream combinado quando disponível
+    e dois reprodutores sincronizados quando áudio e vídeo vêm separados.
+    SponsorBlock usa `sponsorblock_mark`; o player pula os intervalos em tempo
+    real nos dois streams e ignora falhas da API.
+  - O Hen-Tube usa uma faixa estreita de navegação só com ícones e tooltips;
+    histórico, inscrições, favoritos e configurações abrem em um painel separado.
+    A casa fecha esse painel e volta às recomendações, limpando a busca e
+    restaurando o filtro “Todos” quando necessário.
+    A área principal tem três colunas: Shorts, player com controles e vídeos
+    normais. O player oferece play/pause, salto de 10 segundos para frente e para
+    trás, volume, velocidade e ícones do conjunto central em `_ULTILIDADES_/icones.py`.
+    Um divisor vertical ajustável separa o player dos detalhes; o modo cinema
+    amplia o player e a tela cheia pode ser encerrada com Esc.
+  - `yt-dlp[default,curl-cffi]` habilita impersonação opcional e tem fallback
+    sem curl_cffi. O painel copia o comando
+    `python -m pip install -U "yt-dlp[default,curl-cffi]"` para atualização.
 
 ────────────────────────────────────────────────────────────────────────────────
 DEPENDÊNCIAS EXTERNAS
@@ -330,7 +441,8 @@ DEPENDÊNCIAS EXTERNAS
   psutil         — métricas locais agregadas de CPU/memória do processo e filhos
   qtawesome      — ícones FontAwesome, opcional para a interface
   keyring        — armazenamento de chaves no cofre seguro do sistema operacional
-  yt-dlp         — consulta de metadados e download de vídeo/áudio
+  yt-dlp         — consulta de metadados e download de vídeo/áudio;
+                   extras `default,curl-cffi` opcionais
   openai-whisper — transcrição local quando não houver legendas
   FFmpeg         — executável local para mesclar/converter mídia e transcrição Whisper
 

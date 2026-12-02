@@ -1,6 +1,11 @@
 - [Uso de dados móveis](uso-dados-moveis.md) — o modo econômico deve priorizar reduzir tráfego em conexões móveis limitadas.
 - [Registro de mudanças](registro-de-mudancas.md) — ao concluir alterações, atualizar `nucleo/_ULTIMOS_FIX.txt` com o que mudou e o estado da validação.
-- [Faixa de favoritos](faixa-de-favoritos.md) — cada favorito tem botão de abrir e um único menu de três pontos para editar/remover.
+- [Ações dos favoritos](faixa-de-favoritos.md) — cada favorito mantém abrir e menu único; a estrela abre editor preenchido de nome/endereço.
 - [Validação no Windows](validacao-windows.md) — verifique sincronização da cópia local antes de atribuir ao código atual um erro registrado no Windows.
+- [Testes Qt no Replit](qt-testing-replit.md) — use o Python gerenciado do workspace e forneça as bibliotecas nativas do Qt antes de concluir que testes estão indisponíveis.
 - [Layout da janela e das abas](browser-window-layout.md) — escudo, favorito e economia de dados ficam no topo com os controles; os outros módulos da barra direita devem ficar organizados no pacote próprio.
 - [Explorer e ferramentas laterais](explorer-browser-roadmap.md) — requisitos do usuário para estrutura de arquivos, prévias e módulos dos botões da barra direita.
+- [Perfis separados por projeto](perfis-separados-por-projeto.md) — o usuário quer escolher entre cinco contextos persistentes sem misturar logins, abas ou senhas.
+- [Comportamento de downloads](browser-download-behavior.md) — downloads em abas temporárias devem fechá-las e retornar à aba que iniciou o link.
+- [Login Google no QtWebEngine](google-signin-qtwebengine.md) — diferencie FedCM de pop-ups; não tente contornar a política de navegador seguro do Google.
+- [Uso próprio da IA no Facebook](uso-proprio-facebook.md) — o usuário pretende usar os recursos na própria conta e página de loja, pelo navegador desktop local.

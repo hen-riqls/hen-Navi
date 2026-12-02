@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/window_capture.py
 """Ações e feedback da captura de páginas pela janela do navegador."""
 
 from __future__ import annotations

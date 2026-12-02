@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/window_controls.py
 """Controles visuais reutilizáveis da janela e das abas do navegador."""
 
 from __future__ import annotations

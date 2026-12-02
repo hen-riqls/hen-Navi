@@ -1,4 +1,4 @@
-# _ULTILIDADES_/explorer.py
+# 📁 _ULTILIDADES_/explorer.py
 """
 Explorer — navegador de arquivos reutilizável para projetos PySide6.
 
@@ -558,7 +558,7 @@ class Explorer(QDialog):
         self._file_view.viewport().setMouseTracking(True)
         self._file_view.setRootIsDecorated(False)
         self._file_view.setItemsExpandable(False)
-        self._file_view.setAlternatingRowColors(True)
+        self._file_view.setAlternatingRowColors(False)
         self._file_view.setSortingEnabled(True)
         self._file_view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
         self._file_view.setSelectionBehavior(
@@ -1006,64 +1006,74 @@ class Explorer(QDialog):
 
     def _popular_locais(self) -> None:
         texto = EXPLORER_TEXTOS
-        locais = [
-            (texto["place_home"], QDir.homePath()),
-            (
-                texto["place_desktop"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.DesktopLocation
+        grupo_computador = [(texto["place_computer"], QDir.rootPath())]
+        grupo_computador.extend(
+            (drive.absoluteFilePath(), drive.absoluteFilePath())
+            for drive in QDir.drives()
+        )
+        grupos = [
+            [
+                (texto["place_home"], QDir.homePath()),
+                (
+                    texto["place_desktop"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.DesktopLocation
+                    ),
                 ),
-            ),
-            (
-                texto["place_documents"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.DocumentsLocation
+            ],
+            [
+                (
+                    texto["place_documents"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.DocumentsLocation
+                    ),
                 ),
-            ),
-            (
-                texto["place_downloads"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.DownloadLocation
+            ],
+            [
+                (
+                    texto["place_downloads"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.DownloadLocation
+                    ),
                 ),
-            ),
-            (
-                texto["place_pictures"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.PicturesLocation
+                (
+                    texto["place_pictures"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.PicturesLocation
+                    ),
                 ),
-            ),
-            (
-                texto["place_music"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.MusicLocation
+                (
+                    texto["place_music"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.MusicLocation
+                    ),
                 ),
-            ),
-            (
-                texto["place_videos"],
-                QStandardPaths.writableLocation(
-                    QStandardPaths.StandardLocation.MoviesLocation
+                (
+                    texto["place_videos"],
+                    QStandardPaths.writableLocation(
+                        QStandardPaths.StandardLocation.MoviesLocation
+                    ),
                 ),
-            ),
-            (texto["place_computer"], QDir.rootPath()),
+            ],
+            grupo_computador,
         ]
         vistos = set()
-        for label, path in locais:
-            if label == texto["place_computer"] and self._places.count():
-                self._adicionar_separador_locais()
-            if not path or not os.path.isdir(path):
-                continue
-            normalizado = os.path.normcase(os.path.abspath(path))
-            if normalizado in vistos:
-                continue
-            vistos.add(normalizado)
-            self._adicionar_local(label, path)
-
-        for drive in QDir.drives():
-            path = drive.absoluteFilePath()
-            normalizado = os.path.normcase(os.path.abspath(path))
-            if normalizado not in vistos:
+        for grupo in grupos:
+            locais_validos = []
+            for label, path in grupo:
+                if not path or not os.path.isdir(path):
+                    continue
+                normalizado = os.path.normcase(os.path.abspath(path))
+                if normalizado in vistos:
+                    continue
                 vistos.add(normalizado)
-                self._adicionar_local(path, path)
+                locais_validos.append((label, path))
+            if not locais_validos:
+                continue
+            if self._places.count():
+                self._adicionar_separador_locais()
+            for label, path in locais_validos:
+                self._adicionar_local(label, path)
 
     def _adicionar_separador_locais(self) -> None:
         item = QListWidgetItem()

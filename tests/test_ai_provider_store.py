@@ -1,3 +1,4 @@
+# 📁 tests/test_ai_provider_store.py
 import json
 import sys
 import tempfile
@@ -6,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import _SERVICOS_.ai_provider_store as ai_provider_store
-from _SERVICOS_.ai_provider_store import ProviderStore, ProviderStoreError
+import _IA_.provider_store as ai_provider_store
+from _IA_.provider_store import ProviderStore, ProviderStoreError
 
 _ORIGINAL_SAFE_KEYRING = ai_provider_store._safe_keyring
 
@@ -145,6 +146,30 @@ class ProviderStoreTests(unittest.TestCase):
         text = json.dumps(loaded)
         self.assertNotIn("should-not-survive", text)
         self.assertNotIn("api_key", loaded["providers"][0])
+
+    def test_old_cloud_warning_dismissal_does_not_cover_new_page_context(self):
+        Path(self.store.path).write_text(
+            json.dumps({
+                "version": 1,
+                "active_id": "provider-one",
+                "providers": [
+                    {
+                        **self.provider(),
+                        "suppress_cloud_warning": True,
+                    }
+                ],
+            }),
+            encoding="utf-8",
+        )
+
+        provider = self.store.active_provider()
+        self.assertFalse(provider["suppress_cloud_warning"])
+        self.assertEqual(provider["cloud_context_consent_version"], 0)
+
+        self.store.set_cloud_warning_dismissed("provider-one", True)
+        provider = self.store.active_provider()
+        self.assertTrue(provider["suppress_cloud_warning"])
+        self.assertEqual(provider["cloud_context_consent_version"], 2)
 
 
 if __name__ == "__main__":

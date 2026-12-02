@@ -1,3 +1,4 @@
+# 📁 _ULTILIDADES_/capture_utils.py
 """Funções puras para nomes e limites de capturas de página."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# 📁 tests/test_favorites_status_bar_wiring.py
 import ast
 import unittest
 from pathlib import Path
@@ -15,6 +16,15 @@ class FavoritesStatusBarWiringTests(unittest.TestCase):
         cls.bar_source = (
             PROJECT_ROOT / "_APP_" / "favorites_bar.py"
         ).read_text(encoding="utf-8")
+        cls.history_source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_history.py"
+        ).read_text(encoding="utf-8")
+        cls.dialogs_source = (
+            PROJECT_ROOT / "_APP_" / "barra_direita_tools" / "dialogs.py"
+        ).read_text(encoding="utf-8")
+        cls.layout_source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_layout.py"
+        ).read_text(encoding="utf-8")
         bar_tree = ast.parse(cls.bar_source)
         bar_class = next(
             node
@@ -27,11 +37,12 @@ class FavoritesStatusBarWiringTests(unittest.TestCase):
             for node in bar_class.body
             if isinstance(node, ast.FunctionDef)
         }
-        tree = ast.parse(cls.browser_source)
+        tree = ast.parse(cls.history_source)
         window = next(
             node
             for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == "BrowserWindow"
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowHistoryMixin"
         )
         cls.methods = {
             node.name: node
@@ -40,40 +51,40 @@ class FavoritesStatusBarWiringTests(unittest.TestCase):
         }
 
     def test_favorites_and_temporary_status_share_one_footer_row(self):
-        self.assertIn("FavoritesStatusBar(", self.browser_source)
+        self.assertIn("FavoritesStatusBar(", self.layout_source)
         self.assertIn(
             "self._footer_layout.addWidget(self.favorites_status_bar, 1)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertNotIn(
             "self._left_layout.addWidget(self.favorites_status_bar)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertIn("self._footer_bar.hide()", self.browser_source)
         self.assertIn("self._footer_bar.show()", self.browser_source)
         self.assertIn(
             "self._footer_layout.addWidget(self._status_bar, 0)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertIn(
             "self._status_bar.addWidget(self.performance_readout)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertIn(
             "self._status_bar.setFixedSize(220, footer_height)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertNotIn(
             "self._status_bar.addPermanentWidget(self.performance_readout)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertNotIn(
             'self._status_bar.showMessage(TEXTO_UI["ready"])',
-            self.browser_source,
+            self.layout_source,
         )
         self.assertIn(
             "self.favorites_status_bar.setVisible(True)",
-            self.browser_source,
+            self.layout_source,
         )
         self.assertIn("MAX_VISIBLE_FAVORITES = 10", self.bar_source)
         self.assertIn(
@@ -128,11 +139,11 @@ class FavoritesStatusBarWiringTests(unittest.TestCase):
 
     def test_favorites_refresh_after_bar_or_dialog_changes(self):
         toggle_method = ast.get_source_segment(
-            self.browser_source,
+            self.history_source,
             self.methods["toggle_favorite"],
         )
         favorites_method = ast.get_source_segment(
-            self.browser_source,
+            self.history_source,
             self.methods["open_favorites"],
         )
         self.assertIn("self._refresh_favorite_surfaces()", toggle_method)
@@ -140,7 +151,22 @@ class FavoritesStatusBarWiringTests(unittest.TestCase):
             "dialog.changed.connect(self._refresh_favorite_surfaces)",
             favorites_method,
         )
-        self.assertIn("self.favorites_status_bar.refresh()", self.browser_source)
+        self.assertIn("self.favorites_status_bar.refresh()", self.history_source)
+
+    def test_star_opens_prepopulated_editor_for_name_and_url(self):
+        toggle_method = ast.get_source_segment(
+            self.history_source,
+            self.methods["toggle_favorite"],
+        )
+        self.assertIn("get_favorite(url)", toggle_method)
+        self.assertIn("FavoriteEditorDialog(", toggle_method)
+        self.assertIn("dialog.exec()", toggle_method)
+        self.assertIn("dialog.values()", toggle_method)
+        self.assertIn("update_favorite(", toggle_method)
+        self.assertNotIn("remove_favorite(", toggle_method)
+        self.assertIn('self.name_input = QLineEdit(title, self)', self.dialogs_source)
+        self.assertIn('self.url_input = QLineEdit(url, self)', self.dialogs_source)
+        self.assertIn('self.button_box.accepted.connect(self._accept_if_valid)', self.dialogs_source)
 
 
 if __name__ == "__main__":

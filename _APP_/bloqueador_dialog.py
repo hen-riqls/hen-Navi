@@ -1,3 +1,4 @@
+# 📁 _APP_/bloqueador_dialog.py
 """Janela de configuração e atualização da lista do bloqueador."""
 
 from __future__ import annotations

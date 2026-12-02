@@ -1,3 +1,4 @@
+# 📁 _APP_/private_startpage.py
 """Arquivos temporários e limpeza de páginas iniciais anônimas."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/window_panels.py
 """Coordenação dos painéis laterais da janela do navegador."""
 
 from __future__ import annotations
@@ -28,15 +29,25 @@ class BrowserWindowPanelsMixin:
             self._toggle_side_panel("ai")
         else:
             self._refresh_ai_provider()
-            self.ai_dock.set_context_key(
-                self._ai_context_key(self._current_view())
-            )
+            self._set_ai_context(self._current_view())
         self.ai_dock.request_translation()
 
     def _toggle_side_panel(self, panel_name: str):
         if panel_name in {"notes", "video", "inspector", "devtools", "ai"}:
-            if self._current_view() is None:
+            is_hentube_download = (
+                panel_name == "video"
+                and bool(
+                    getattr(
+                        self.tabs.currentWidget(),
+                        "supports_video_download",
+                        False,
+                    )
+                )
+            )
+            if self._current_view() is None and not is_hentube_download:
                 return
+        if panel_name == "devtools":
+            self.tools_manager.ensure_devtools_panel()
         panels = {
             "notes": (self.notes_dock, getattr(self, "notes_action", None)),
             "video": (
@@ -82,8 +93,7 @@ class BrowserWindowPanelsMixin:
 
         if panel_name == "ai" and self._active_side_panel == "ai":
             self._refresh_ai_provider()
-            view = self._current_view()
-            self.ai_dock.set_context_key(self._ai_context_key(view))
+            self._set_ai_context(self._current_view())
         elif panel_name == "downloads" and self._active_side_panel == "downloads":
             self.downloads_dock.refresh()
 

@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/web_credential_store.py
 """Armazena logins de sites no cofre seguro do sistema, nunca em arquivos."""
 
 from __future__ import annotations

@@ -1,0 +1,186 @@
+# 📁 _IA_/txt_doc_IA.txt
+===============================================================================
+DOCUMENTAÇÃO FUNCIONAL DA IA DO HEN-NAVE
+Atualizado em: 19/11/2026
+===============================================================================
+
+Este documento descreve o que a IA do hen-Nave faz hoje, como funciona a
+interação com páginas e quais pedidos mencionados ainda não estão implementados.
+
+1. OBJETIVO E CONTEXTO
+-------------------------------------------------------------------------------
+
+A IA é parte do navegador desktop hen-Nave. O uso informado para automações de
+página é a própria conta e a própria loja do usuário no Facebook, no computador
+dele. O navegador local controla a página aberta; se um provedor de IA remoto
+for escolhido, o texto de página autorizado é enviado a esse provedor.
+
+O assistente não monitora páginas sozinho. A pessoa inicia cada leitura,
+pergunta, preenchimento ou tentativa de comentário.
+
+2. O QUE JÁ ESTÁ IMPLEMENTADO
+-------------------------------------------------------------------------------
+
+2.1 Assistente e provedores
+
+- O código da IA está reunido no pacote _IA_.
+- O painel permite resumir a página, fazer perguntas, copiar a resposta,
+  cancelar uma solicitação e limpar a conversa.
+- A tradução da página usa o provedor ativo e mostra o resultado no painel.
+- Há conexões locais Ollama e conexões OpenAI-compatible, incluindo Groq,
+  OpenRouter e endpoints personalizados.
+- As configurações permitem cadastrar, editar, remover e ativar provedores,
+  buscar modelos e testar a conexão.
+- Chaves de provedores ficam no keyring do sistema; não são gravadas no arquivo
+  JSON de configuração.
+- Solicitações podem ser canceladas. Chamadas ao provedor não seguem
+  redirecionamentos; conexões HTTP sem TLS são limitadas a localhost e IPs
+  privados.
+
+2.2 Leitura da página
+
+- Depois de uma ação explícita, o navegador pode coletar o texto visível da
+  página atual e os rótulos/tipos de campos de texto visíveis.
+- Valores digitados nos campos não são enviados como contexto para a IA.
+- A IA pode usar esse contexto para responder perguntas, resumir ou preparar
+  uma tradução.
+- Em provedores de nuvem, o navegador pede consentimento antes de enviar o
+  contexto. O texto usado depois na confirmação de comentário é lido localmente
+  e não é reenviado à IA.
+- Conversas são mantidas em memória por aba e não são persistidas como histórico
+  permanente.
+
+2.3 Preenchimento de campo
+
+- O botão "Preencher campo da página" lista até 40 controles de texto visíveis.
+- A pessoa escolhe o campo e confirma antes de o navegador inserir a resposta.
+- O preenchimento aceita inputs de texto, textarea e conteúdo editável.
+- O preenchimento não clica em botões nem envia o formulário.
+- O campo preenchido fica marcado temporariamente para que a ação seguinte
+  possa verificar que se trata do mesmo campo.
+
+2.4 Envio individual de comentário
+
+- O botão "Enviar comentário" fica disponível depois que um campo foi preenchido.
+- O navegador procura um campo cuja descrição acessível indique comentário ou
+  resposta. Essa descrição pode vir de aria-labelledby, aria-label, placeholder,
+  data-placeholder, name, title ou label associado.
+- O navegador procura botões visíveis e habilitados com rótulos conhecidos:
+  comment, reply, send, send reply, post, post comment, publish,
+  publish comment, add comment, comentar, comentário, comentar publicação,
+  responder, enviar, enviar comentário, publicar, publicar comentário e
+  adicionar comentário.
+- Se encontrar mais de uma ação compatível, a pessoa escolhe qual usar.
+- A confirmação final mostra o site, o campo, o botão e o texto completo.
+- O navegador revalida o campo, o texto exato e o botão antes de acionar o
+  clique uma única vez.
+- O envio automático por esse fluxo tem limite de 2.000 caracteres.
+- A mensagem de sucesso confirma somente que o navegador acionou o botão. A
+  pessoa ainda precisa verificar se o Facebook ou outro site aceitou e exibiu
+  o comentário.
+- Se os rótulos não forem reconhecidos, o campo mudar ou o texto exceder o
+  limite, o envio não é acionado e a pessoa pode enviar manualmente.
+
+3. CHECKLIST DE MELHORIAS PENDENTES
+-------------------------------------------------------------------------------
+
+Use estes marcadores para o próximo trabalho:
+
+[ ] Pendente — ainda não iniciado.
+[/] Em andamento — alguém começou a trabalhar no item.
+[x] Concluído — implementado e validado.
+
+Ao começar um item, troque [ ] por [/]. Ao terminar, use [x] e acrescente a
+data e um resumo do resultado. Se o trabalho parar, mantenha [/] e acrescente
+uma nota curta sobre o ponto em que parou. Não apague nem reinicie o progresso
+dos outros itens.
+
+### Já implementado — ponto de partida
+
+- [x] Ler o texto visível e os rótulos/tipos dos campos e permitir perguntas,
+  resumo e tradução com o provedor configurado.
+- [x] Permitir que a pessoa escolha um campo de texto visível e confirme antes
+  do preenchimento.
+- [x] Enviar um comentário por vez após a pessoa escolher o campo e o botão e
+  confirmar o texto completo na última etapa.
+
+### Como a IA recebe e organiza a página
+
+- [/] Criar uma representação estruturada da página a partir do conteúdo visível:
+  separar publicações, texto e autor quando disponíveis. Não enviar o HTML bruto;
+  enviar ao provedor somente o contexto autorizado pela pessoa.
+  Concluído quando o contexto deixa claro onde termina cada publicação.
+
+- [/] Mostrar um resumo de cada publicação candidata antes de escolher o alvo.
+  Concluído quando a pessoa consegue confirmar visualmente qual publicação será
+  tratada antes de preparar um comentário.
+
+- [/] Depois de uma solicitação explícita, rolar a página em etapas controladas
+  para carregar e localizar publicações. Parar ao chegar ao limite configurado
+  ou ao fim do conteúdo disponível e apresentar as publicações encontradas.
+
+### Como a IA encontra e preenche campos
+
+- [/] Relacionar cada publicação ao seu próprio campo de comentário e botão de
+  envio. Depois que a pessoa escolher uma publicação, usar o texto dela para
+  preparar o rascunho e preencher o campo correspondente, mantendo a confirmação
+  do preenchimento e a confirmação final de envio.
+  Concluído quando publicações próximas não forem confundidas.
+
+- [ ] Após uma mudança dinâmica de HTML, atualizar a lista de publicações, campos
+  e botões. Se o destino antigo ficar inválido, parar e pedir nova escolha em vez
+  de acionar um controle desatualizado.
+
+- [ ] Após preencher, confirmar imediatamente que o campo contém exatamente o
+  rascunho esperado. Se o site rejeitar ou alterar o texto, avisar e não avançar
+  para a confirmação de envio.
+
+- [ ] Ampliar gradualmente a compatibilidade com editores de texto usados por sites,
+  mantendo a escolha explícita do campo e a verificação do valor inserido.
+  Concluído quando cada tipo adicionado tiver teste de preenchimento e leitura
+  de volta do texto.
+
+### Como a pessoa confirma ações
+
+- [ ] Adicionar uma ação de curtir a publicação escolhida. Mostrar qual publicação
+  será afetada e pedir confirmação individual antes de acionar a curtida.
+
+- [ ] Depois de acionar comentário ou curtida, mostrar o resultado observável na
+  página, quando o site fornecer uma confirmação clara; caso contrário, informar
+  que a pessoa precisa conferir o resultado manualmente.
+
+### Teste de integração
+
+- [ ] Validar o fluxo completo na versão desktop do hen-Nave: leitura da página,
+  identificação da publicação, escolha do campo, preenchimento, confirmação e
+  verificação do resultado. Usar uma página de teste antes de testar na conta da
+  loja.
+
+Os itens acima marcados [ ] ainda estão pendentes. A pessoa que assumir o
+trabalho deve atualizar o marcador no início e registrar o resultado ao terminar
+cada item. As funcionalidades marcadas [x] descrevem o ponto de partida e não
+devem ser removidas ao trabalhar nos itens pendentes.
+
+4. ARQUIVOS PRINCIPAIS
+-------------------------------------------------------------------------------
+
+- assistant_dock.py: painel, botões, histórico em memória e estado da interface.
+- browser_requests.py: solicitações de IA, consentimento, preenchimento e envio
+  individual de comentário.
+- page_forms.py: leitura de contexto visível, localização de campos, scripts de
+  preenchimento e validação/clique de envio.
+- service.py: conexão HTTP com Ollama e APIs OpenAI-compatible.
+- settings.py: interface para cadastrar e gerenciar provedores.
+- provider_store.py: metadados dos provedores e acesso seguro ao keyring.
+- worker.py: execução cancelável de chamadas e testes em segundo plano.
+
+5. VALIDAÇÃO ATUAL
+-------------------------------------------------------------------------------
+
+Em 19/11/2026, os 37 testes focados no fluxo da IA passaram e a compilação
+Python passou. Na suíte completa, 319 testes passaram, 17 foram pulados e um
+teste independente do Explorador falhou porque seu objeto falso não implementa
+is_pinned. A interface real do QtWebEngine e o fluxo em uma conta conectada não
+foram testados neste ambiente, pois PySide6 não está instalado aqui.
+
+===============================================================================

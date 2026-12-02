@@ -1,3 +1,4 @@
+# 📁 tests/test_performance_diagnostics.py
 import unittest
 from pathlib import Path
 import socket
@@ -135,10 +136,13 @@ class PerformanceDiagnosticsTests(unittest.TestCase):
     def test_page_load_measurement_is_connected_to_webengine_signals(self):
         project_root = Path(__file__).resolve().parents[1]
         browser_source = (project_root / "browser.py").read_text(encoding="utf-8")
+        tabs_source = (
+            project_root / "_BROWSER_" / "window_tabs.py"
+        ).read_text(encoding="utf-8")
 
         self.assertIn(
             "view.loadStarted.connect(self._on_load_started)",
-            browser_source,
+            tabs_source,
         )
         self.assertIn(
             '"_henNavePerformanceLoadStartedAt"',
@@ -147,6 +151,26 @@ class PerformanceDiagnosticsTests(unittest.TestCase):
         self.assertIn("perf_counter(),", browser_source)
         self.assertIn("view.url().scheme(),", browser_source)
         self.assertIn("record_page_load(", browser_source)
+
+    def test_external_protocol_cancellation_is_not_logged_as_page_failure(self):
+        project_root = Path(__file__).resolve().parents[1]
+        browser_source = (project_root / "browser.py").read_text(encoding="utf-8")
+        page_source = (
+            project_root / "_BROWSER_" / "page.py"
+        ).read_text(encoding="utf-8")
+
+        load_finished = browser_source.split(
+            "def _on_load_finished", maxsplit=1
+        )[1].split("\n    def ", maxsplit=1)[0]
+        self.assertIn(
+            "page.consume_external_protocol_navigation()",
+            load_finished,
+        )
+        self.assertIn("if not external_protocol_navigation:", load_finished)
+        self.assertIn(
+            "self._external_protocol_navigation_pending = True",
+            page_source,
+        )
 
     def test_elapsed_ms_uses_monotonic_seconds(self):
         self.assertEqual(elapsed_ms(10.25, 11.0), 750)

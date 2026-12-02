@@ -1,3 +1,4 @@
+# 📁 _APP_/atalhos_dialog.py
 """Diálogo de ajuda com os atalhos registrados no _CONFIGURA_."""
 
 from _CONFIGURA_ import (

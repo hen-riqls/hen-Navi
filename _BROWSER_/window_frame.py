@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/window_frame.py
 """Moldura, controles de janela e integração de hit-test nativo."""
 
 from __future__ import annotations

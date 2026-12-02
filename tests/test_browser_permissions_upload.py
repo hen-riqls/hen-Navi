@@ -1,3 +1,4 @@
+# 📁 tests/test_browser_permissions_upload.py
 import ast
 from pathlib import Path
 import unittest
@@ -151,7 +152,7 @@ class BrowserPermissionAndUploadWiringTests(unittest.TestCase):
             "_BROWSER_/window_capture.py": (
                 "ExplorerMode.MANAGE",
             ),
-            "_APP_/explorer_tab.py": (
+            "_APP_/barra_direita_tools/explorer_tab.py": (
                 "Explorer.get_existing_directory",
                 "Explorer.get_save_file_name",
             ),
@@ -161,7 +162,6 @@ class BrowserPermissionAndUploadWiringTests(unittest.TestCase):
             "_APP_/barra_direita_tools/anotacoes.py": (
                 "Explorer.get_save_file_name",
             ),
-            "_APP_/browser_downloads.py": ("ExplorerMode.MANAGE",),
             "_APP_/barra_direita_tools/browser_downloads.py": (
                 "ExplorerMode.MANAGE",
             ),
@@ -174,13 +174,16 @@ class BrowserPermissionAndUploadWiringTests(unittest.TestCase):
                 self.assertIn(call, source, f"{relative_path}: {call}")
 
         browser_source = (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+        tools_source = (
+            PROJECT_ROOT / "_BROWSER_" / "window_tools.py"
+        ).read_text(encoding="utf-8")
         capture_source = (
             PROJECT_ROOT / "_BROWSER_" / "window_capture.py"
         ).read_text(encoding="utf-8")
         self.assertIn("ExplorerMode.MANAGE", capture_source)
-        self.assertIn("fixed_root=appdata.pasta_raiz", browser_source)
-        self.assertIn("inspection_mode=True", browser_source)
-        self.assertIn("app_data_private_unavailable", browser_source)
+        self.assertIn("fixed_root=appdata.pasta_raiz", tools_source)
+        self.assertIn("inspection_mode=True", tools_source)
+        self.assertIn("app_data_private_unavailable", tools_source)
 
     def test_explorer_persists_last_path_in_appdata_except_in_private_mode(self):
         source = (

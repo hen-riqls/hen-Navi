@@ -1,3 +1,4 @@
+# 📁 _BROWSER_/__init__.py
 """API pública do navegador, carregada sob demanda para evitar ciclos."""
 
 from __future__ import annotations
@@ -15,11 +16,14 @@ def __getattr__(name: str):
         from .url_schemes import register_custom_url_scheme
 
         return register_custom_url_scheme
-    if name in {"BrowserController", "BrowserPage", "BrowserWindow"}:
-        from browser import BrowserController, BrowserPage, BrowserWindow
+    if name == "BrowserController":
+        from .controller import BrowserController
+
+        return BrowserController
+    if name in {"BrowserPage", "BrowserWindow"}:
+        from browser import BrowserPage, BrowserWindow
 
         return {
-            "BrowserController": BrowserController,
             "BrowserPage": BrowserPage,
             "BrowserWindow": BrowserWindow,
         }[name]

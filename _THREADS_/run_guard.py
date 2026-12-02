@@ -1,3 +1,4 @@
+# 📁 _THREADS_/run_guard.py
 """Invólucro Python para registrar exceções de run() em threads seguras."""
 
 from __future__ import annotations

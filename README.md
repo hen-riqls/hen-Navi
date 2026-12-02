@@ -25,14 +25,15 @@ site, então a janela do navegador não aparece no preview web da Replit.
 - Temas, busca na página e atalhos de teclado.
 - Diagnóstico local de suporte a codecs de vídeo pelo QtWebEngine, no menu do navegador.
 - Leitura contínua e leve de CPU/RAM no canto direito da faixa inferior de
-  favoritos; mensagens temporárias de carregamento ou aviso ocupam esse espaço
-  e depois dão lugar às métricas novamente. O painel lateral detalha processos
-  e tempos desta sessão. O diagnóstico gráfico consulta
+  favoritos; a amostragem ocorre fora da thread visual. Mensagens temporárias de
+  carregamento ou aviso ocupam esse espaço e depois dão lugar às métricas
+  novamente. O painel lateral detalha processos e tempos desta sessão. O diagnóstico gráfico consulta
   WebGL/WebGPU na página ativa e mostra dados do contexto QtWebEngine; não abre
   `chrome://gpu` nem afirma aceleração do compositor sem evidência.
 - Ferramentas integradas de segurança: análise local de endereço, cabeçalhos HTTP
   e certificado HTTPS.
-- DevTools do Chromium e central de privacidade por site.
+- DevTools do Chromium, criadas no primeiro uso para reduzir o trabalho da
+  inicialização, e central de privacidade por site.
 - Gerenciador de senhas no cofre seguro do sistema operacional.
 - Explorer próprio para escolher arquivos e pastas em uploads, downloads,
   capturas, exportações e acesso ao AppData.
@@ -41,8 +42,9 @@ site, então a janela do navegador não aparece no preview web da Replit.
 - Assistente opcional para resumir e responder perguntas sobre a página atual.
 - Barra lateral direita com ações da página, ferramentas, Histórico, Downloads,
   DevTools, Desempenho e ações de manutenção.
-  O componente visual fica em `_APP_/barra_direita_tools/sidebar.py`; `browser.py`
-  conecta esses controles às ações e painéis existentes, sem duplicar os botões.
+  A montagem e as conexões de alto nível são delegadas a
+  `_APP_/barra_direita_tools/manager.py`; os componentes e a barra ficam no pacote
+  `barra_direita_tools/`, sem duplicar botões.
 
 ## Requisitos
 
@@ -128,10 +130,11 @@ caracteres; esse texto é enviado ao buscador escolhido.
 Essas ferramentas são recursos internos do hen-Nave, não plugins instaláveis nem
 um sistema de extensões:
 
-- **DevTools do Chromium** abre as ferramentas completas na aba atual. Ao trocar
-  de aba, o painel acompanha a página selecionada. **Inspecionar DOM da página**
-  é o inspetor próprio do hen-Nave, separado do DevTools; os botões têm ícones e
-  nomes diferentes na barra vertical à direita.
+- **DevTools do Chromium** são criadas quando abertas pela primeira vez e então
+  mostram as ferramentas completas na aba atual. Ao trocar de aba, o painel
+  acompanha a página selecionada. **Inspecionar DOM da página** é o inspetor
+  próprio do hen-Nave, separado do DevTools; os botões têm ícones e nomes
+  diferentes na barra vertical à direita.
 - **Segurança do site**, no menu do hen-Nave, analisa sinais básicos do endereço
   localmente. Os botões de cabeçalhos e certificado só fazem uma consulta `HEAD`
   à raiz do mesmo domínio após o clique; não enviam cookies, não baixam o corpo
@@ -225,6 +228,21 @@ desligado.
    conversa. A engrenagem abre as configurações; falta de conexão, modelo ou
    chave aparece como aviso no próprio painel, sem abrir outra janela.
 
+O assistente também pode preencher um campo de texto visível com a resposta atual:
+você escolhe o campo e confirma. Depois, **Enviar comentário** pode localizar um
+campo identificado como comentário e um botão com rótulo conhecido. Se houver mais
+de um botão, você escolhe; antes do clique, outra confirmação mostra a página, o
+campo, o botão e o texto completo. O hen-Nave confere novamente o texto e aciona
+somente esse botão uma vez. O clique não garante que o site aceitou a publicação;
+confira o resultado na página. Campos ou botões sem rótulos reconhecidos ficam para
+envio manual, e textos acima de 2.000 caracteres não são enviados por esse fluxo.
+Não há rolagem automática, curtidas, envio em lote ou repetição automática.
+
+Os valores atuais dos campos não são coletados para a IA; provedores na nuvem
+recebem somente os rótulos e tipos dos campos junto com o texto visível, após
+confirmação. Para a confirmação final de comentário, o navegador lê o texto do
+campo localmente e não o envia de novo à IA.
+
 Para Ollama, o hen-Nave preenche `http://localhost:11434` e consulta
 automaticamente `/api/tags` ao abrir um cadastro Ollama ou selecioná-lo. O
 serviço Ollama precisa estar instalado e em execução; a consulta lista os modelos
@@ -234,8 +252,9 @@ aparecer, inicie o Ollama e tente **Buscar modelos** novamente.
 OpenRouter e os demais provedores compatíveis usam suas URLs base e modelos
 editáveis. A chave fica no cofre seguro do sistema operacional. Anthropic e Gemini
 não são oferecidos como presets nesta versão porque usam protocolos próprios.
-O texto da página só é coletado após uma ação explícita; antes de enviar conteúdo
-a um provedor de nuvem, o hen-Nave pede confirmação. A resposta aparece como
+O texto e os rótulos/tipos dos campos só são coletados após uma ação explícita;
+valores atuais dos campos não são enviados. Antes de enviar conteúdo a um provedor
+de nuvem, o hen-Nave pede confirmação. A resposta aparece como
 texto simples. Essa confirmação de privacidade é uma janela separada; em janelas
 normais pode ser dispensada para aquela conexão, mas no modo anônimo aparece a
 cada uso.
@@ -344,11 +363,20 @@ formulários automaticamente.
 .
 ├── EXPLORER_INTEGRACAO.txt Regras para a integração do Explorer de arquivos
 ├── _APP_/                 Janelas, painéis e ferramentas integradas
-│   └── explorer_tab.py    Aba nativa de navegação local em árvore hierárquica
+│   ├── explorer_tab.py    Reexportação compatível da aba local
+│   └── barra_direita_tools/
+│       ├── explorer_tab.py Implementação da aba Explorador
+│       ├── inspector.py    Implementação do Inspetor DOM
+│       └── manager.py      Criação e conexão dos painéis laterais
+├── _BROWSER_/             Mixins de janela, navegação, páginas e ciclo de vida
+│   ├── controller.py      Controlador, perfis, tema, bloqueio e ciclo de janelas
+│   ├── page.py            Página QtWebEngine e políticas de navegação
+│   └── window_*.py        Responsabilidades coesas da janela do navegador
 ├── _APPDATA_/             Pastas e arquivos de dados do usuário
 ├── _CONFIGURA_/           Textos, temas, cores e atalhos
 ├── _LOGS_/                Registro de eventos e falhas
-├── _SERVICOS_/            Vídeo, IA, bloqueador, segurança e sistema de arquivos
+├── _SERVICOS_/            Vídeo, bloqueador, segurança e sistema de arquivos
+├── _IA_/                  Painel, configurações, provedores, serviço e workers de IA
 │   ├── explorer_filesystem.py  Leitura segura e árvore textual
 │   └── explorer_settings.py    Persistência dos nomes ignorados
 ├── _THREADS_/             Threads, Explorador e gerenciamento de execução
@@ -358,7 +386,7 @@ formulários automaticamente.
 ├── midias/                Logo do navegador e ícone do aplicativo
 ├── nucleo/                Documentação do projeto
 ├── tests/                 Testes automatizados
-├── browser.py             Navegação, janelas e perfis
+├── browser.py             API compatível e composição principal do navegador
 ├── main.py                Inicialização do aplicativo
 └── requirements.txt       Dependências Python
 ```
@@ -374,3 +402,15 @@ python -m compileall -q .
 
 Os testes automatizados não substituem a verificação manual da interface e do
 QtWebEngine em um computador com ambiente gráfico.
+
+`BrowserController` está em `_BROWSER_/controller.py`, incluindo configuração de
+perfis, temas, bloqueio, páginas iniciais e ciclo de janelas/sessão. `browser.py`
+preserva a API de compatibilidade e ainda contém `BrowserWindow` e a coordenação
+dos mixins. Explorador e Inspetor têm implementação canônica no pacote da barra;
+os módulos antigos em `_APP_/` apenas reexportam a API. A refatoração restante de
+`BrowserWindow` ainda não está concluída. Na última validação, 320 testes foram
+executados: 319 passaram, 17 foram pulados e um teste de integração do Explorador
+falhou porque o objeto falso do teste não implementa `is_pinned`; essa falha não
+envolve o assistente de IA. `compileall` passou. A interface Qt, a execução no
+Windows e a reprodução real de vídeo não foram verificadas porque PySide6 não está
+instalado neste ambiente.

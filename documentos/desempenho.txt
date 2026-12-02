@@ -1,3 +1,4 @@
+# 📁 documentos/desempenho.txt
 CONTEXTO PARA A PRÓXIMA IA — DESEMPENHO E ACELERAÇÃO DE HARDWARE
 
 OBJETIVO
@@ -97,7 +98,8 @@ PRIMEIRA COLETA NO WINDOWS — 2026-11-08
 - A barra vertical direita abre o painel `Desempenho`, com CPU e memória
   agregadas do processo do hen-Nave e seus processos filhos, quantidade de
   processos, janela exibida e resumo das navegações da sessão. A amostragem de
-  CPU/RAM é local e nada é enviado para fora ou salvo entre sessões. CPU é uma
+  CPU/RAM ocorre em worker separado da interface; é local e nada é enviado para
+  fora ou salvo entre sessões. CPU é uma
   porcentagem do total de núcleos lógicos; memória soma RSS e pode contar páginas
   compartilhadas mais de uma vez.
 - Atualização no workspace: o Qt captura somente as linhas gráficas permitidas
@@ -136,6 +138,32 @@ SEGUNDA COLETA NO WINDOWS — 2026-11-08
 - O log ainda registra `STATUS_DOWNLOAD_INICIO_MS` indefinido em
   `D:\Hein_Projetos\hen-Navi\browser.py:871`, mas o workspace atual importa e
   usa a constante. Sincronizar `browser.py` inteiro antes de testar downloads.
+
+TERCEIRA COLETA NO WINDOWS — 2026-11-10
+
+- O LOG_GERAL registrou QApplication em 1579 ms, controlador em 2316 ms e janela
+  exibida em 16806 ms, contados desde o início do processo. Isso indica demora na
+  preparação da janela, mas a métrica não separa cada widget nem significa que a
+  página já estivesse totalmente utilizável.
+- Navegações iniciais registradas: local 13587 ms e web 21094 ms. Depois houve
+  carregamentos locais entre 326 e 1620 ms e web entre 1410 e 3004 ms. As medições
+  não identificam os sites e não separam rede, cache frio, inicialização do
+  Chromium ou renderização.
+- Otimização aplicada: a view WebEngine do DevTools, que ficava escondida e era
+  criada na inicialização mesmo sem uso, agora só é instanciada na primeira vez
+  que o painel é aberto. O comportamento do painel foi mantido e há teste de
+  regressão para essa criação tardia.
+- A amostragem de CPU/RAM e rede também foi movida para uma tarefa em pool de
+  threads. O timer da interface agora apenas agenda uma amostra e recebe o
+  resultado pelo sinal; uma enumeração lenta dos processos não deve bloquear a
+  thread visual.
+- O log não mede duração das amostras de CPU/RAM, quadros perdidos, GPU nem
+  cintilação. Ele registra `0x8001010d` após mostrar a janela e continua com
+  navegações depois; isso não prova que a exceção cause a cintilação nem que o
+  problema visual esteja resolvido.
+- Ainda não há medição Windows antes/depois da alteração. Portanto, a otimização
+  reduz trabalho inicial evitável no código, mas nenhum ganho de velocidade foi
+  declarado. Repetir a mesma sessão no Windows e validar travamentos/cintilação.
 
 Use cenários repetíveis:
 
@@ -200,6 +228,12 @@ desmarcadas.
 - [ ] Registrar uma linha de base repetível e apresentar os resultados em tabela
   ou gráfico.
 - [ ] Identificar o gargalo com evidência; propor uma mudança pequena por vez.
+- [x] Adiar a criação da view WebEngine do DevTools até o primeiro uso; o teste
+  de ligação confirma que o painel é criado ao ser aberto.
+- [x] Executar as amostras de CPU/RAM e rede fora da thread da interface, sem
+  permitir amostras concorrentes.
+- [ ] Repetir a medição de inicialização e validar fluidez/cintilação no Windows
+  antes e depois da otimização.
 - [ ] Repetir o mesmo benchmark antes/depois e testar navegação, abas, vídeo,
   downloads, janela anônima e retomada de sessão.
 - [ ] Manter a alteração somente se trouxer ganho mensurável e não quebrar

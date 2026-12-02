@@ -1,0 +1,180 @@
+# 📁 documentos/RELATORIO_HEN_TUBE.txt
+RELATÓRIO DE IMPLEMENTAÇÃO — HEN-TUBE
+Data: 17/11/2026
+
+Este arquivo registra o que foi implementado e ajustado no Hen-Tube durante
+este trabalho, os arquivos relacionados, as verificações executadas e os
+limites que ainda precisam de confirmação no aplicativo Windows.
+
+========================================================================
+1. PARA QUE SERVE O HEN-TUBE
+========================================================================
+
+O Hen-Tube é uma área de vídeos integrada ao hen-Nave. Ele usa uma interface
+Qt própria em vez de abrir páginas do YouTube no QtWebEngine. A interface
+oferece busca, recomendações, Shorts e vídeos normais, player, histórico,
+favoritos, inscrições, configurações e ações para assistir ou baixar.
+
+O histórico, os favoritos, as inscrições e as preferências são administrados
+pelo armazenamento local do Hen-Tube. Em janela privada, os dados ficam apenas
+em memória. O cache local tem validade de seis horas e não deve guardar URLs
+temporárias de streams.
+
+========================================================================
+2. MUDANÇAS IMPLEMENTADAS
+========================================================================
+
+2.1. Grade inicial e recomendações
+
+- Um perfil sem histórico ou inscrições agora inicia uma busca ampla de
+  descoberta para que a primeira grade não fique vazia.
+- Perfis com histórico ou inscrições continuam recebendo recomendações
+  baseadas nos dados locais.
+- A interface informa quando está carregando e quando mostra sugestões
+  iniciais ou recomendações.
+- O feed de recomendações aceita páginas seguintes; rolar as listas pede novos
+  resultados e evita anexar novamente IDs já mostrados.
+
+2.2. Ações dos cards
+
+- Assistir, Baixar e Favoritar foram reorganizados como botões de ícone
+  compactos abaixo da thumbnail.
+- Os ícones são carregados pelo módulo central de ícones do projeto.
+- As ações existentes e o estado de favorito foram mantidos.
+- Cada botão continua identificável por tooltip e nome acessível.
+
+2.3. Reprodução de áudio e vídeo
+
+- O serviço prioriza um formato que já contenha áudio e vídeo.
+- Quando o YouTube fornece as faixas separadas, o serviço escolhe uma faixa
+  de vídeo dentro da qualidade pedida, quando possível, e uma faixa de áudio
+  compatível.
+- O player usa reprodutores Qt separados para essas faixas e corrige diferenças
+  de posição periodicamente.
+- Busca na linha do tempo, velocidade, volume e saltos do SponsorBlock são
+  aplicados ao vídeo e ao áudio.
+- A reprodução usa os endereços remotos diretamente; não grava o stream em
+  arquivo durante a reprodução.
+
+2.4. Tamanho do player, modo cinema e tela cheia
+
+- A área do player e a área com informações e resultados agora ficam em um
+  divisor vertical ajustável com o mouse.
+- O modo cinema aumenta a parte da tela ocupada pelo player; o botão Modo
+  normal restaura a divisão padrão.
+- Tela cheia abre uma janela própria sem bordas e encaminha a saída de vídeo
+  para ela.
+- Esc fecha a janela de tela cheia e devolve a imagem ao player embutido.
+- A imagem preserva a proporção do vídeo; ela não é esticada para preencher
+  um retângulo com formato diferente.
+
+2.5. Navegação compacta e colunas
+
+- A navegação lateral ficou estreita e mostra apenas ícones; cada botão mantém
+  tooltip e nome acessível. Histórico, inscrições, favoritos e configurações
+  continuam disponíveis em um painel separado.
+- A tela principal agora organiza Shorts à esquerda, o player com detalhes e
+  controles no centro, e vídeos normais à direita.
+- O player continua ajustável na vertical e o modo cinema mantém seu
+  comportamento dentro da coluna central.
+
+========================================================================
+3. ARQUIVOS RELACIONADOS
+========================================================================
+
+Lógica de busca e reprodução:
+- _HENTUBE_/service.py
+  Busca, recomendações, normalização de resultados, seleção de formatos e
+  preparação de streams combinados ou separados.
+- _THREADS_/hen_tube.py
+  Executa operações do Hen-Tube em tarefas de segundo plano. Esse mecanismo já
+  fazia parte do projeto e é utilizado pela interface.
+
+Interface e player:
+- _APP_/hen_tube/widget.py
+  Monta a tela, a busca, a navegação compacta, as colunas de resultados e os
+  controles do player.
+- _APP_/hen_tube/video_card.py
+  Monta cada card e os botões compactos de ação sob a thumbnail.
+- _APP_/hen_tube/player.py
+  Controla streams, sincronização, proporção da imagem, modo cinema e tela
+  cheia.
+- _ULTILIDADES_/icones.py
+  Centraliza os ícones utilizados na navegação e nos cards.
+
+Textos, testes e documentação:
+- _CONFIGURA_/__init__.py
+  Textos da interface relacionados ao estado inicial e às sugestões.
+- tests/test_hentube.py
+  Testes de serviço, seleção de faixas, recomendações paginadas e armazenamento.
+- tests/test_hentube_video_card.py
+  Testes de tamanho, posição e ações dos botões dos cards.
+- tests/test_hentube_player.py
+  Testes de tela cheia e do botão de modo cinema.
+- tests/test_hentube_layout.py
+  Testes da navegação por ícones, do painel de páginas e da ordem das colunas.
+- tests/test_capture_wiring.py e tests/test_security_tools_wiring.py
+  Verificadores de textos da interface atualizados para as chaves adicionadas.
+- nucleo/_DOC_PROJETO.txt
+  Descrição do funcionamento e das decisões do Hen-Tube.
+- nucleo/_ULTIMOS_FIX.txt
+  Registro das correções e dos resultados de verificação.
+- nucleo/_DOC_ERROS_BUGS.txt
+  Registro do aviso nativo do Windows que ainda não tem causa confirmada.
+- nucleo/RELATORIO_HEN_TUBE.txt
+  Este relatório.
+
+========================================================================
+4. VERIFICAÇÕES
+========================================================================
+
+Validação da implementação anterior, em 16/11:
+
+- Os 10 testes de Hen-Tube em tests/test_hentube.py passaram.
+- A suíte completa executou 302 testes. Houve dois erros em testes do
+  Explorador, relacionados a objetos falsos de teste sem os atributos
+  esperados; eles não estão relacionados às mudanças do player.
+- Onze testes foram pulados. Os testes novos de player e de geometria dos
+  cards dependem do PySide6, que não está instalado no ambiente de edição.
+- A compilação Python e a checagem de espaços do diff passaram.
+- Uma captura posterior do usuário mostrou um vídeo em reprodução. Isso
+  confirma a reprodução básica naquela execução, mas não substitui o teste de
+  tela cheia e redimensionamento.
+Validação do ajuste de layout, em 17/11:
+
+- Neste ajuste de layout, 10 testes direcionados passaram e 7 testes de Qt
+  foram pulados porque PySide6 não está instalado no ambiente de edição.
+  A compilação Python dos arquivos alterados passou.
+- A suíte completa executou 305 testes: 2 erros não relacionados do Explorador
+  e 14 testes pulados. A interface Qt não pôde ser conferida visualmente.
+
+========================================================================
+5. PENDÊNCIAS E LIMITES
+========================================================================
+
+Validação da paginação, em 17/11:
+
+- 11 testes do Hen-Tube passaram; 4 testes de interface foram pulados porque
+  PySide6 não está instalado no ambiente.
+- A suíte completa executou 307 testes: os mesmos 2 erros do Explorador, fora
+  do Hen-Tube, e 15 testes pulados. A compilação Python passou.
+
+Validação Qt posterior, em 17/11:
+
+- 23 testes do armazenamento de provedores, do serviço Hen-Tube e do layout
+  passaram com PySide6 em modo offscreen.
+- O teste de rolagem alterou a posição das barras de Shorts e vídeos normais
+  e confirmou que ambas iniciam a busca pela página seguinte.
+
+- O layout e os sinais de rolagem foram testados no Qt offscreen, mas a janela
+  não foi conferida visualmente no Windows. Os testes de tela cheia foram
+  pulados porque Qt Multimedia não está disponível neste ambiente.
+- O aviso `Windows fatal exception: code 0x8001010d` continua sem causa
+  confirmada. O log anexado mostra o aviso durante a importação do yt-dlp em
+  uma tarefa do Hen-Tube; a aplicação continuou registrando atividade. Este
+  trabalho não suprimiu nem declarou corrigido esse aviso.
+- O workspace do Replit não atualiza automaticamente a cópia local do projeto
+  em `D:\Hein_Projetos\hen-Navi`. Para conferir essas alterações no aplicativo
+  Windows, é necessário atualizar a cópia local e reiniciar o programa.
+
+FIM DO RELATÓRIO

@@ -1,4 +1,4 @@
-# _ULTILIDADES_/loading_overlay.py
+# 📁 _ULTILIDADES_/loading_overlay.py
 """
 LoadingOverlay — overlay modal animado para operações demoradas.
 

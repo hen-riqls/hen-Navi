@@ -1,3 +1,4 @@
+# 📁 tests/test_search_suggestions.py
 import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -94,22 +95,28 @@ class SearchSuggestionTests(unittest.TestCase):
 
     def test_address_bar_uses_completer_and_home_bridge_is_detached_on_web_pages(self):
         browser = (PROJECT_ROOT / "browser.py").read_text(encoding="utf-8")
+        layout = (
+            PROJECT_ROOT / "_BROWSER_" / "window_layout.py"
+        ).read_text(encoding="utf-8")
+        navigation = (
+            PROJECT_ROOT / "_BROWSER_" / "window_navigation.py"
+        ).read_text(encoding="utf-8")
         page = (
             PROJECT_ROOT / "_BROWSER_" / "page.py"
         ).read_text(encoding="utf-8")
         service = (
             PROJECT_ROOT / "_APP_" / "search_suggestions.py"
         ).read_text(encoding="utf-8")
-        self.assertIn("self.address_bar.textEdited.connect", browser)
-        self.assertIn("QCompleter.CompletionMode.PopupCompletion", browser)
+        self.assertIn("self.address_bar.textEdited.connect", layout)
+        self.assertIn("QCompleter.CompletionMode.PopupCompletion", layout)
         self.assertIn("self.setWebChannel(None)", page)
-        self.assertIn("self.search_suggestion_service.request(", browser)
+        self.assertIn("self.search_suggestion_service.request(", navigation)
         self.assertIn("DEBOUNCE_MS = 250", service)
         self.assertIn(
             "self.controller.storage.recent_search_queries(query, 30)",
-            browser,
+            navigation,
         )
-        self.assertIn("def _record_search_query(self, query: str)", browser)
+        self.assertIn("def _record_search_query(self, query: str)", navigation)
 
 
 if __name__ == "__main__":

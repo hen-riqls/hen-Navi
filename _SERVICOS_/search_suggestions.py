@@ -1,3 +1,4 @@
+# 📁 _SERVICOS_/search_suggestions.py
 """Fontes locais e URLs de autocomplete dos buscadores configurados."""
 
 from __future__ import annotations

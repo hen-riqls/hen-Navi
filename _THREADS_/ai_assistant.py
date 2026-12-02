@@ -1,3 +1,4 @@
+# 📁 _THREADS_/ai_assistant.py
 """Workers canceláveis para chamadas de configuração e assistência à página."""
 
 from __future__ import annotations

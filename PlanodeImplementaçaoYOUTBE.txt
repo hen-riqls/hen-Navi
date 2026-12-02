@@ -1,0 +1,137 @@
+# PlanodeImplementaçaoYOUTBE.txt
+CONTEXTO DO PROJETO
+
+Estamos construindo o hen-Nave, um navegador desktop em Python/PySide6 (QtWebEngine), com aba principal fixa, nova aba estilo Opera, histórico, favoritos e senhas. Antes de qualquer coisa, leia o código atual do hen-Nave e entenda como ele organiza abas, abas fixas, barra superior, tema escuro, armazenamento local e o download de vídeo que já existe no projeto. Quero que a nova funcionalidade se encaixe no que já existe, sem refazer o que está pronto.
+
+A IDEIA: hen-Tube
+
+Quero uma aba fixa dentro do hen-Nave chamada "hen-Tube": um YouTube só meu, para uso pessoal. Ela NÃO carrega o site do YouTube. É um mini programa dentro da aba (um widget PySide6 encaixado como aba fixa), com interface própria, player próprio, histórico próprio e o yt-dlp trabalhando por trás para buscar os dados. O motivo é assistir sem propaganda e com uma interface que eu controlo. Sei que isso vai contra os termos de uso do YouTube; é uso estritamente pessoal, um vídeo por vez, sem redistribuir nada. A referência de funcionamento é o NewPipe (extrai os dados e toca num player próprio, com inscrições e histórico guardados localmente).
+
+COMO FUNCIONA O FLUXO
+
+Igual a um espectador normal: abre a aba, vê a grade de thumbnails, clica num vídeo, assiste em streaming e fecha. Nada é salvo em disco ao assistir. O YouTube real só entrega uma lista (título, canal, duração, thumbnail) e só entrega o stream quando eu clico.
+
+LAYOUT (decidido)
+
+Tema escuro, igual ao hen-Nave. De cima pra baixo e da esquerda pra direita:
+
+1. Painel lateral esquerdo expansivo: recolhido por padrão, expande para a direita e recolhe para a esquerda ao clicar. Dentro dele: login (opcional), histórico, inscrições e configurações do hen-Tube.
+2. Cabeçalho no topo: barra de pesquisa e filtros.
+3. Player grande logo abaixo do cabeçalho, com título, canal e descrição embaixo dele. Antes de eu escolher um vídeo, o player mostra o último que assisti, com botão de continuar.
+4. Abaixo do player, duas colunas lado a lado, sempre visíveis juntas: à esquerda só Shorts relacionados à pesquisa; à direita só vídeos normais.
+
+Não existe quarta coluna. O botão de baixar NÃO precisa ser criado: já existe no projeto, só chame a função existente a partir de um botão ao lado do vídeo.
+
+SEPARAR SHORTS DE VÍDEOS NORMAIS
+
+O yt-dlp trata Shorts como vídeos comuns, então a separação é por critério combinado: se a thumbnail for vertical (altura maior que largura, usando as dimensões que o yt-dlp devolve nos metadados, sem baixar a imagem) OU a duração for curta, vai para a coluna de Shorts; o resto vai para a de vídeos. O endereço com "/shorts/" também é um sinal, e ao listar a aba de Shorts de um canal tudo já vem separado. O YouTube já ampliou o limite de duração dos Shorts, então a regra de duração pode precisar de ajuste. Teste com vídeos reais antes de confiar na regra.
+
+PLAYER
+
+Criar o player com QtMultimedia, com controles: play/pausa, barra de progresso, volume, velocidade de reprodução, tela cheia e menu de qualidade (360p, 480p, 720p, 1080p). Qualidade padrão 720p. A qualidade é escolhida antes de tocar e fica fixa (não sobe sozinha como no YouTube normal), mas posso trocar no menu: ao trocar, o app pega o stream novo e retoma do mesmo segundo. Acima de 720p o YouTube separa vídeo e áudio em arquivos distintos; o ffmpeg já existe no projeto e o yt-dlp o usa para juntar, então o player recebe o resultado já combinado e não precisa se preocupar com sincronia.
+
+DESEMPENHO E CACHE
+
+- Cache só de thumbnails e metadados (título, canal, duração, thumbnail), validade de poucas horas.
+- NUNCA cachear o link do stream: ele expira em algumas horas. Pedir o stream só no clique.
+- O vídeo toca direto em streaming, só com buffer pequeno em memória.
+- Thumbnails só baixam quando aparecem na tela; listas vêm de 20 em 20 conforme rolo.
+- Tudo que demora (yt-dlp, rede) roda em thread separada para a interface nunca travar.
+- Um vídeo por vez; evitar muitos pedidos seguidos para não parecer robô.
+
+LOGIN, HISTÓRICO E INSCRIÇÕES
+
+- O hen-Tube abre sempre em modo anônimo, sem login.
+- Histórico, onde parei, inscrições e favoritos ficam num banco SQLite próprio do app, numa pasta do hen-Nave, só no meu computador. Não é o histórico do navegador. As recomendações da grade são montadas com base nele (canais que sigo e coisas parecidas com o que assisti).
+- Login com a conta Google é opção avançada no painel lateral, usando cookies do navegador, com um aviso claro de que o risco para a conta é meu. O ideal é usar uma conta secundária. Por padrão fica desligado.
+
+LIGAR E DESLIGAR
+
+Colocar na barra do hen-Nave um botão/checkbox que liga e desliga o hen-Tube. Ligado: a aba fixa aparece e o yt-dlp fica disponível. Desligado: a aba some e nada do hen-Tube carrega na memória. O estado é salvo (se eu desligar, o navegador abre desligado na próxima vez). Por padrão vem ligado.
+
+MANUTENÇÃO
+
+O YouTube muda com frequência e o yt-dlp quebra de vez em quando. Prever uma forma simples de atualizar o yt-dlp (pip install -U) e mostrar uma mensagem clara quando uma busca ou um stream falhar, em vez de travar.
+
+O QUE EU QUERO DE VOCÊ AGORA
+
+Ainda NÃO escreva código nem altere nada. Primeiro: leia o código do hen-Nave e me diga se esse desenho faz sentido para a arquitetura atual. Concorda com a separação de Shorts, com o cache e com o player em QtMultimedia? Vê algum problema, risco ou jeito melhor de encaixar o hen-Tube como aba fixa e o botão de liga/desliga? Me dê sua opinião e um plano em etapas, e só depois de eu aprovar começamos a implementar.
+
+EXTRAS DECIDIDOS (acrescentar ao desenho)
+
+1. curl_cffi: instalar o yt-dlp com o extra curl-cffi (pip install "yt-dlp[default,curl-cffi]"). Ele faz as requisições imitarem um navegador real (Chrome/Edge/Safari), o que deixa o tráfego do hen-Tube parecido com o de um espectador normal. Verificar se funciona no Python e no Windows do projeto; se não funcionar, o app deve seguir sem ele, sem quebrar.
+
+2. SponsorBlock: botão no player para pular trechos de patrocínio, usando a integração do yt-dlp com a API do SponsorBlock. Por padrão desligado; opção no painel lateral de configurações para ligar. Quando ligado, o player pula automaticamente os trechos marcados como patrocínio, e mostra uma mensagem discreta ("patrocínio pulado"). Se a API não responder, o vídeo toca normal. Pesquise como o yt-dlp expõe os segmentos (marcar versus remover) e me diga qual dos dois faz sentido num player em streaming: acredito que seja marcar e pular em tempo real, mas confirme antes de implementar.
+
+CONTEXTO DO PROJETO
+
+Estamos construindo o hen-Nave, um navegador desktop em Python/PySide6 (QtWebEngine), com aba principal fixa, nova aba estilo Opera, histórico, favoritos e senhas. Antes de qualquer coisa, leia o código atual do hen-Nave e entenda como ele organiza abas, abas fixas, barra superior, tema escuro, armazenamento local e o download de vídeo que já existe no projeto. A nova funcionalidade deve se encaixar no que já existe, sem refazer o que está pronto.
+
+A IDEIA: hen-Tube
+
+Quero uma aba fixa dentro do hen-Nave chamada "hen-Tube": um YouTube só meu, para uso pessoal. Ela NÃO carrega o site do YouTube. É um mini programa dentro da aba (um widget PySide6 encaixado como aba fixa), com interface própria, player próprio, histórico próprio e o yt-dlp trabalhando por trás para buscar os dados. O objetivo é assistir sem propaganda, com uma interface que eu controlo. Sei que isso vai contra os termos de uso do YouTube; é uso estritamente pessoal, um vídeo por vez, sem redistribuir nada. A referência de funcionamento é o NewPipe: extrai os dados e toca num player próprio, com inscrições e histórico guardados localmente.
+
+FLUXO
+
+Igual a um espectador normal: abro a aba, vejo a grade de thumbnails, clico num vídeo, assisto em streaming e fecho. Nada é salvo em disco ao assistir. O YouTube só entrega uma lista (título, canal, duração, thumbnail) e o stream só é pedido quando eu clico.
+
+yt-dlp COMO BIBLIOTECA
+
+Usar o yt-dlp como biblioteca Python (from yt_dlp import YoutubeDL), não como programa de linha de comando. A pesquisa e as listas usam extract_info para trazer só os metadados, sem baixar nada. O yt-dlp não tem API HTTP, então a integração é direta no código do app.
+
+LAYOUT (decidido)
+
+Tema escuro, igual ao hen-Nave. Da esquerda pra direita e de cima pra baixo:
+
+1. Painel lateral esquerdo expansivo: recolhido por padrão, expande para a direita e recolhe para a esquerda ao clicar. Dentro dele: login (opcional), histórico, inscrições e configurações do hen-Tube (incluindo SponsorBlock e qualidade padrão).
+2. Cabeçalho no topo: barra de pesquisa e filtros.
+3. Player grande logo abaixo do cabeçalho, com título, canal e descrição embaixo. Antes de eu escolher um vídeo, o player mostra o último que assisti, com botão de continuar.
+4. Abaixo do player, duas colunas lado a lado, sempre visíveis juntas: à esquerda só Shorts relacionados à pesquisa; à direita só vídeos normais.
+
+Não existe quarta coluna. O botão de baixar NÃO precisa ser criado: já existe no projeto, só chame a função existente a partir de um botão ao lado do vídeo.
+
+SEPARAR SHORTS DE VÍDEOS NORMAIS
+
+O yt-dlp trata Shorts como vídeos comuns, então a separação é por critério combinado: se a thumbnail for vertical (altura maior que largura, usando as dimensões que o yt-dlp devolve nos metadados, sem baixar a imagem) OU a duração for curta, vai para a coluna de Shorts; o resto vai para a de vídeos. O endereço com "/shorts/" também é sinal, e ao listar a aba de Shorts de um canal tudo já vem separado. O YouTube já ampliou o limite de duração dos Shorts, então a regra de duração pode precisar de ajuste. Teste com vídeos reais antes de confiar na regra.
+
+PLAYER
+
+Criar o player com QtMultimedia, com: play/pausa, barra de progresso, volume, velocidade de reprodução, tela cheia e menu de qualidade (360p, 480p, 720p, 1080p). Qualidade padrão 720p. A qualidade é escolhida antes de tocar e fica fixa (não sobe sozinha como no YouTube normal), mas posso trocar no menu: ao trocar, o app pega o stream novo e retoma do mesmo segundo. Acima de 720p o YouTube separa vídeo e áudio em arquivos distintos; o ffmpeg já existe no projeto e o yt-dlp o usa para juntar, então o player recebe o resultado já combinado e não precisa cuidar de sincronia.
+
+DESEMPENHO E CACHE
+
+- Cache só de thumbnails e metadados (título, canal, duração, thumbnail), com validade de poucas horas.
+- NUNCA cachear o link do stream: ele expira em algumas horas. Pedir o stream só no clique.
+- O vídeo toca direto em streaming, só com buffer pequeno em memória.
+- Thumbnails só baixam quando aparecem na tela; listas vêm de 20 em 20 conforme eu rolo.
+- Tudo que demora (yt-dlp, rede) roda em thread separada, para a interface nunca travar.
+- Um vídeo por vez; evitar muitos pedidos seguidos para não parecer robô.
+
+LOGIN, HISTÓRICO E INSCRIÇÕES
+
+- O hen-Tube abre sempre em modo anônimo, sem login.
+- Histórico, onde parei, inscrições e favoritos ficam num banco SQLite próprio do app, numa pasta do hen-Nave, só no meu computador. Não é o histórico do navegador. As recomendações da grade são montadas com base nele (canais que sigo e coisas parecidas com o que assisti).
+- Login com a conta Google é opção avançada no painel lateral, usando cookies do navegador, com aviso claro de que o risco para a conta é meu. O ideal é usar conta secundária. Por padrão fica desligado.
+
+EXTRAS DECIDIDOS
+
+1. curl_cffi: instalar o yt-dlp com o extra curl-cffi (pip install "yt-dlp[default,curl-cffi]"). Ele faz as requisições imitarem um navegador real (Chrome/Edge/Safari), deixando o tráfego do hen-Tube parecido com o de um espectador normal. Verifique se funciona no Python e no Windows do projeto; se não funcionar, o app segue sem ele, sem quebrar.
+
+2. SponsorBlock: botão/opção no player para pular trechos de patrocínio, usando a integração do yt-dlp com a API do SponsorBlock. Por padrão desligado, com opção no painel lateral para ligar. Quando ligado, o player pula automaticamente os trechos marcados e mostra uma mensagem discreta ("patrocínio pulado"). Se a API não responder, o vídeo toca normal. Pesquise como o yt-dlp expõe esses segmentos (marcar versus remover) e me diga qual faz sentido num player em streaming. Acredito que seja marcar e pular em tempo real, mas confirme antes de implementar.
+
+LIGAR E DESLIGAR
+
+Colocar na barra do hen-Nave um botão/checkbox que liga e desliga o hen-Tube. Ligado: a aba fixa aparece e o yt-dlp fica disponível. Desligado: a aba some e nada do hen-Tube carrega na memória. O estado é salvo (se eu desligar, o navegador abre desligado na próxima vez). Por padrão vem ligado.
+
+MANUTENÇÃO
+
+O YouTube muda com frequência e o yt-dlp quebra de vez em quando. Prever uma forma simples de atualizar o yt-dlp (pip install -U) e mostrar mensagem clara quando uma busca ou stream falhar, em vez de travar.
+
+PREPARAÇÃO PARA O FUTURO (só desenho, não implementar agora)
+
+- Quero poder criar outras abas dedicadas para outros sites de vídeo no futuro, já que o yt-dlp suporta centenas de sites. Estruture o hen-Tube como um módulo ligável/desligável, de forma que depois seja possível reaproveitar o mesmo motor para outros sites mudando só a interface.
+- Quero eventualmente rodar meus projetos PySide6 no celular (Android). Por isso, separe a lógica (yt-dlp, SQLite, cache, regras de Shorts) da interface PySide6, para que a parte em Python puro possa ser reaproveitada. O QtWebEngine não deve ser usado dentro do hen-Tube, já que ele não é suportado no Android pelo que sei (não confirmado).
+
+O QUE EU QUERO DE VOCÊ AGORA
+
+Ainda NÃO escreva código nem altere nada. Primeiro: leia o código do hen-Nave e me diga se esse desenho faz sentido para a arquitetura atual. Concorda com a separação de Shorts, com o cache, com o player em QtMultimedia, com o curl_cffi e com o SponsorBlock? Vê algum problema, risco ou jeito melhor de encaixar o hen-Tube como aba fixa e o botão de liga/desliga? Me dê sua opinião e um plano em etapas, e só depois de eu aprovar começamos a implementar.

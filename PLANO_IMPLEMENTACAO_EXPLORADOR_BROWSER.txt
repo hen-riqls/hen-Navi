@@ -1,9 +1,22 @@
+# PLANO_IMPLEMENTACAO_EXPLORADOR_BROWSER.txt
 PLANO DE IMPLEMENTAÇÃO
 EXPLORADOR, ABERTURA DE ARQUIVOS E ORGANIZAÇÃO DO NAVEGADOR
 ================================================================
 
 Data de criação: 2026-11-10
-Estado: implementação parcial; etapas restantes continuam listadas como pendentes.
+Estado: implementação parcial. BrowserController e suas responsabilidades de
+perfil, tema, bloqueio, páginas iniciais e ciclo de janelas estão em
+_BROWSER_/controller.py. browser.py ainda contém BrowserWindow e coordena seus
+mixins. ExplorerTab e PageInspectorDock agora têm implementação canônica dentro
+do pacote da barra; os módulos antigos são reexportações de compatibilidade. A
+view WebEngine do DevTools agora é criada no primeiro uso, não durante a
+inicialização, e a amostragem periódica de CPU/RAM e rede ocorre fora da thread
+visual. A suíte atual passa, mas a interface Qt, os codecs de vídeo e o ganho de
+fluidez ainda precisam de validação no Windows.
+Atualização de desempenho em 2026-11-10: o LOG_GERAL marcou a janela exibida em
+16806 ms e registrou primeiras navegações lentas; a alteração evita criar uma
+view WebEngine escondida na abertura. O log não identifica a origem da
+cintilação, então não se declara esse problema resolvido sem novo teste no Windows.
 Objetivo: usar este arquivo como checklist da próxima etapa de implementação.
 
 COMO USAR ESTE CHECKLIST
@@ -35,7 +48,9 @@ RESUMO DO QUE FOI PEDIDO
 
 LEVANTAMENTO DO CÓDIGO ATUAL
 ----------------------------------------------------------------
-[x] A tela de árvore e prévia da estrutura é _APP_/explorer_tab.py.
+[x] A tela de árvore e prévia da estrutura é
+    _APP_/barra_direita_tools/explorer_tab.py; _APP_/explorer_tab.py mantém o
+    import antigo por compatibilidade.
 [x] _SERVICOS_/explorer_filesystem.py já gera o nome da pasta raiz mesmo quando
     não há itens selecionados. Há teste de regressão para raiz sem seleção.
 [x] O botão "Gerar documento" chama uma tarefa em segundo plano. Ao mudar uma
@@ -48,24 +63,37 @@ LEVANTAMENTO DO CÓDIGO ATUAL
 [x] A ação "Abrir pasta de dados" usa appdata.pasta_raiz como start_path.
     A ação e sua lógica ficam em browser.py; a barra visual genérica fica em
     _APP_/barra_direita_tools/sidebar.py. __init__.py não é o local da ação.
-[x] browser.py tinha 4.120 linhas e agora tem cerca de 3.580. main.py importa
-    BrowserController e register_custom_url_scheme diretamente de browser.py;
-    manter esses nomes disponíveis para não quebrar a inicialização.
+[x] browser.py tinha 4.120 linhas e agora tem 1.354. Abas, navegação/endereço,
+    histórico/favoritos, downloads, ferramentas locais, painéis, menus, captura,
+    IA e layout foram repartidos por mixins em _BROWSER_/. A geração das páginas
+    iniciais e o ciclo de janelas/sessão foram extraídos para controller.py.
+    BrowserController e a configuração de perfis, temas e bloqueio também foram
+    movidos para controller.py. browser.py ainda contém BrowserWindow e a
+    coordenação de seus mixins; main.py conserva sua API pública.
 [x] A janela principal trata ExplorerTab como uma aba local; a nova aba de
     prévia também terá de entrar no ciclo correto de seleção, fechamento e sessão.
 [x] _APP_/barra_direita_tools/ já contém sidebar.py, browser_downloads.py,
     dialogs.py e captura.py; __init__.py já exporta CaptureManager e os outros
     componentes dessa pasta.
 [x] AiAssistantDock foi movido para
-    _APP_/barra_direita_tools/ai_assistant.py; _APP_/ai_assistant.py mantém
+    _IA_/assistant_dock.py; _APP_/ai_assistant.py mantém
     apenas reexportação de compatibilidade.
 [x] RightToolsManager instancia CaptureManager e liga seus sinais por callbacks;
     a cópia antiga _APP_/captura.py agora reexporta a implementação canônica.
 [x] RightToolsSidebar recebe a ação de tradução por callback, sem acessar
     diretamente métodos da janela proprietária.
 [x] NotesDock, AiAssistantDock e VideoDownloadDock têm implementação canônica
-    dentro do pacote; os caminhos antigos permanecem como compatibilidade. Ainda
-    faltam migrar ExplorerTab e PageInspectorDock.
+    dentro do pacote; os caminhos antigos permanecem como compatibilidade.
+[x] A janela e BrowserPage consomem ExplorerTab, PageInspectorDock e o marcador de
+    seleção pela API pública do pacote da barra. As implementações canônicas
+    ficam no pacote; os módulos antigos reexportam a mesma API.
+[x] BrowserWindowTabsMixin mantém criação, seleção, sessão e fechamento de abas
+    em _BROWSER_/window_tabs.py, herdado por BrowserWindow.
+[x] BrowserWindowToolsMixin mantém as ações de Explorador, inspeção do AppData,
+    prévia local e limpeza de cache em _BROWSER_/window_tools.py.
+[x] PerformancePanel agora tem implementação canônica em
+    _APP_/barra_direita_tools/performance.py; _APP_/performance_panel.py só
+    reexporta o caminho legado.
 [x] _APP_/barra_direita_tools/captura.py é a implementação canônica. O caminho
     antigo _APP_/captura.py só reexporta a API legada.
 
@@ -109,7 +137,8 @@ tests.test_explorer_filesystem` — 45 testes passaram. A suíte completa passou
 com 261 testes e 7 pulados. A validação manual da interface no Windows continua
 pendente porque PySide6 não está instalado neste ambiente.
 
-Arquivos principais: _APP_/explorer_tab.py, _SERVICOS_/explorer_filesystem.py,
+Arquivos principais: _APP_/barra_direita_tools/explorer_tab.py,
+_SERVICOS_/explorer_filesystem.py,
 _THREADS_/explorer_worker.py, tests/test_explorer_filesystem.py e
 tests/test_explorer_wiring.py.
 
@@ -123,7 +152,8 @@ implementação por responsabilidades sem uma reescrita arriscada.
 [x] Criar _BROWSER_/__init__.py com API pública carregada sob demanda.
 [x] Preservar os nomes públicos usados por main.py em browser.py, incluindo
     BrowserController e register_custom_url_scheme; não duplicar implementações.
-[ ] Extrair BrowserController e ciclo de vida/perfis para controller.py.
+[x] Extrair BrowserController e suas responsabilidades para controller.py,
+    incluindo perfil, temas, bloqueador, páginas iniciais e ciclo de janelas.
 [x] Separar AnonymousProfileLease em _BROWSER_/profile_lifecycle.py; a função
     de configuração do perfil é fornecida por callback para evitar import circular.
 [x] Separar TabCloseButton, BrandMenuButton e o fallback de ícone em
@@ -140,12 +170,14 @@ implementação por responsabilidades sem uma reescrita arriscada.
 [ ] Manter BrowserWindow como orquestrador, mas dividir seus grupos de métodos
     em componentes/módulos coesos, por exemplo:
     - window.py: montagem e coordenação da janela.
-    - window_tabs.py: criação, seleção, sessão e fechamento de abas.
-    - window_navigation.py: endereço, busca, histórico e navegação.
-    - window_downloads.py: downloads comuns e atualização dos painéis.
+    - [x] window_tabs.py: criação, seleção, sessão e fechamento de abas.
+    - [x] window_navigation.py: endereço, sugestões, buscas e navegação.
+    - [x] window_history.py: histórico e favoritos.
+    - [x] controller_downloads.py: downloads comuns e atualização dos painéis.
      - window_panels.py: painéis laterais e sincronização de páginas
        (extraído; continua herdado pela janela).
-    - window_tools.py: Explorador, pasta de dados, captura e ações auxiliares.
+     - [x] window_tools.py: Explorador, pasta de dados, prévia local e cache.
+       Capturas e outras ações auxiliares continuam em módulos separados.
     Os nomes finais devem seguir o acoplamento real encontrado ao extrair.
 [ ] Manter a separação de camadas: _BROWSER_ cuida do navegador e do ciclo de
     vida; os componentes visuais exclusivos da barra direita ficam em
@@ -170,15 +202,17 @@ Critérios de aceite da Fase 2:
     Explorador, pasta de dados e atalhos continuam funcionando.
 [ ] Importações não criam ciclos e o registro de esquema ocorre antes de
     QApplication.
-[ ] Suíte e compilação passam; os 7 testes que dependem do Qt foram pulados por
-    PySide6 não estar instalado, então a importação real ainda depende do Windows.
+[x] Suíte e compilação passam; os 7 testes que dependem do Qt foram pulados por
+    PySide6 não estar instalado, então a importação real da interface ainda
+    depende de um ambiente com Qt.
 
 FASE 3 — ABRIR ARQUIVOS EM ABAS DO NAVEGADOR
 ----------------------------------------------------------------
 Objetivo: ativar um arquivo do Explorador e vê-lo dentro do hen-Nave, sem abrir
 um aplicativo externo e sem executar conteúdo local.
 
-[x] Ligar o duplo clique em arquivos na árvore de _APP_/explorer_tab.py à
+[x] Ligar o duplo clique em arquivos na árvore de
+    _APP_/barra_direita_tools/explorer_tab.py à
     abertura de uma nova aba interna.
 [x] Duplo clique em pasta continua expandindo/navegando a árvore; não deve abrir
     a pasta como se fosse um arquivo.
@@ -227,7 +261,8 @@ Critérios de aceite da Fase 3:
 Verificação da Fase 3: 77 testes focados passaram; 2 testes foram pulados.
 Controles e codecs de vídeo ainda precisam ser confirmados no executável Windows.
 
-Arquivos principais: _APP_/explorer_tab.py, _APP_/file_preview.py,
+Arquivos principais: _APP_/barra_direita_tools/explorer_tab.py,
+_APP_/file_preview.py,
 _SERVICOS_/file_preview.py, _SERVICOS_/explorer_filesystem.py, browser.py (ou
 _BROWSER_/ após a Fase 2), tests de Explorador/prévia e configuração de textos.
 Após a Fase 5, os componentes exclusivos da barra podem estar em
@@ -282,7 +317,8 @@ Estado atual conferido:
     _APP_/barra_direita_tools/anotacoes.py; _APP_/anotacoes.py é uma
     reexportação de compatibilidade.
 [x] browser_downloads.py e dialogs.py já agrupam partes de Downloads, Histórico
-    e Favoritos dentro do pacote.
+    e Favoritos dentro do pacote. As cópias idênticas que restavam diretamente
+    em _APP_/ foram removidas após confirmar que nenhum código do app as importava.
 
 [x] Fazer uma lista de todos os botões, menus, painéis, ações e configurações
     visíveis na barra direita, na mesma ordem em que aparecem hoje.
@@ -293,17 +329,20 @@ Estado atual conferido:
     pelo __init__.py do pacote.
 [ ] Mover os componentes de interface exclusivos dos botões para dentro do
     pacote, com nomes claros e sem duplicação. Verificar pelo menos:
-    - [ ] CaptureManager está no pacote e é criado pelo manager; menu/ações ainda
-      ficam em browser.py.
+    - [x] CaptureManager está no pacote e é criado pelo manager; menu e callbacks
+      de captura foram extraídos para _BROWSER_/window_capture.py.
     - [x] VideoDownloadDock está em _APP_/barra_direita_tools/download_video.py;
       _APP_/download_video.py mantém reexportação de compatibilidade.
-    - [x] AiAssistantDock está em _APP_/barra_direita_tools/ai_assistant.py;
-      as configurações exclusivas do assistente ainda ficam em _APP_/ai_config.py.
-    - ExplorerTab: atualmente _APP_/explorer_tab.py.
-    - PageInspectorDock: atualmente _APP_/inspector.py.
+    - [x] AiAssistantDock está em _IA_/assistant_dock.py;
+      as configurações exclusivas do assistente ainda ficam em _IA_/settings.py.
+    - [x] ExplorerTab tem implementação canônica em
+      _APP_/barra_direita_tools/explorer_tab.py; o caminho antigo reexporta.
+    - [x] PageInspectorDock tem implementação canônica em
+      _APP_/barra_direita_tools/inspector.py; o caminho antigo reexporta.
     - [x] DevToolsPanel já está separado em
       _APP_/barra_direita_tools/devtools.py.
-    - PerformancePanel: atualmente _APP_/performance_panel.py.
+    - [x] PerformancePanel: implementação em
+      _APP_/barra_direita_tools/performance.py; o caminho antigo reexporta.
     - Abrir pasta de dados e limpar cache: organizar como ferramenta/manutenção
       da barra, preservando a raiz e o modo de inspeção da Fase 4.
 [x] Manter dentro do pacote os componentes que já estão corretos:
@@ -315,7 +354,7 @@ Estado atual conferido:
     sinais.
 [x] A janela cria um RightToolsManager e fornece contexto explícito com pai Qt,
     controlador/perfil, estado privado, pilha, barra e callbacks do navegador.
-[ ] Evitar que módulos do pacote importem browser.py ou _BROWSER_ para acessar
+[x] Evitar que módulos do pacote importem browser.py ou _BROWSER_ para acessar
     métodos internos. Usar callbacks/protocolo/contexto explícito para ações
     como traduzir página, navegar, abrir uma aba ou atualizar o estado da página.
 [ ] Criar e manter as configurações específicas de cada botão junto à ferramenta
@@ -331,7 +370,7 @@ Estado atual conferido:
 [ ] Atualizar os imports de browser.py ou _BROWSER_/ para consumir a API pública
     do pacote; deixar a janela com somente a coordenação básica e a instanciação
     do conjunto de ferramentas.
-[ ] Migrar/ajustar os testes estáticos que esperam componentes em browser.py ou
+[x] Migrar/ajustar os testes estáticos que esperavam componentes em browser.py ou
     em caminhos antigos; manter os testes de comportamento para cada botão.
 
 Mapa inicial dos componentes (confirmar e completar durante a fase):
@@ -341,13 +380,15 @@ Mapa inicial dos componentes (confirmar e completar durante a fase):
   Anotações                  -> _APP_/barra_direita_tools/anotacoes.py
                                 (_APP_/anotacoes.py mantém reexportação antiga)
   Download de vídeo          -> _APP_/barra_direita_tools/download_video.py
-  Assistente de IA            -> _APP_/barra_direita_tools/ai_assistant.py
+  Assistente de IA            -> _IA_/assistant_dock.py
   Tradução                   -> ação/integração da ferramenta de IA no pacote;
                                receber a página ativa como callback/contexto
-  Explorador                  -> mover _APP_/explorer_tab.py para o pacote
-  Inspetor                    -> mover PageInspectorDock de _APP_/inspector.py
+   Explorador                  -> _APP_/barra_direita_tools/explorer_tab.py
+                                 (_APP_/explorer_tab.py reexporta)
+   Inspetor                    -> _APP_/barra_direita_tools/inspector.py
+                                 (_APP_/inspector.py reexporta)
   DevTools                    -> separar DevToolsPanel de _APP_/security_tools.py
-  Desempenho                  -> mover a interface _APP_/performance_panel.py
+  Desempenho                  -> _APP_/barra_direita_tools/performance.py
   Pasta de dados/cache        -> ferramenta de manutenção dentro do pacote
   CPU/RAM compacto no rodapé  -> manter compartilhado fora da barra direita
 
@@ -374,8 +415,8 @@ Critérios de aceite da Fase 5:
 [ ] Cada botão da barra tem um componente/arquivo responsável dentro de
     _APP_/barra_direita_tools/ ou está explicitamente documentado como compartilhado.
 [x] Captura tem uma única implementação canônica; NotesDock está dentro do pacote.
-[ ] browser.py/_BROWSER_/ cria uma única instância de alto nível para a barra e
-    delega a montagem de todos os componentes; ainda há ferramentas a migrar.
+[x] browser.py/_BROWSER_/ cria uma única instância de alto nível para a barra e
+    delega a montagem dos componentes ao RightToolsManager.
 [x] __init__.py exporta a API do pacote sem instanciar widgets na importação.
 [ ] Configurações futuras de um botão podem ser adicionadas junto à ferramenta
     sem aumentar o núcleo do navegador.
@@ -401,12 +442,14 @@ FASE 6 — TESTES DE INTEGRAÇÃO E ENCERRAMENTO
 [ ] Testar importação real de _APP_.barra_direita_tools e da API compatível de
     browser.py/_BROWSER_; os testes Qt foram pulados porque PySide6 não está
     instalado no ambiente de execução.
-[x] Rodar suíte completa (262 passaram, 7 foram pulados) e compileall.
+[x] Rodar suíte completa: 274 passaram e 7 foram pulados; compileall passou nesta
+    verificação final. PySide6 não está instalado, então os testes Qt permanecem
+    pulados e a importação real da interface não foi confirmada.
 [ ] Executar verificações de segurança dos caminhos locais em ambiente Qt.
 [ ] Validar no Windows com a versão real do Qt/PySide6 e testar codecs de vídeo.
 [x] Registrar os resultados e os testes pulados neste plano e em
     nucleo/_ULTIMOS_FIX.txt.
-[ ] Atualizar README.md, nucleo/_DOC_PROJETO.txt, testes e
+[x] Atualizar README.md, nucleo/_DOC_PROJETO.txt, testes e
     nucleo/_ULTIMOS_FIX.txt conforme a implementação final.
 
 DEFINIÇÃO DE PRONTO

@@ -1,3 +1,4 @@
+# 📁 _APP_/site_privacy.py
 """Controles de privacidade limitados à origem aberta no navegador."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# 📁 tests/test_capture_wiring.py
 import ast
 from pathlib import Path
 import re
@@ -22,6 +23,24 @@ class CaptureWiringTests(unittest.TestCase):
         cls.capture_source_text = (
             project_root / "_BROWSER_" / "window_capture.py"
         ).read_text(encoding="utf-8")
+        cls.window_tools_source_text = (
+            project_root / "_BROWSER_" / "window_tools.py"
+        ).read_text(encoding="utf-8")
+        cls.window_tabs_source_text = (
+            project_root / "_BROWSER_" / "window_tabs.py"
+        ).read_text(encoding="utf-8")
+        cls.ai_requests_source_text = (
+            project_root / "_IA_" / "browser_requests.py"
+        ).read_text(encoding="utf-8")
+        cls.window_menus_source_text = (
+            project_root / "_BROWSER_" / "window_menus.py"
+        ).read_text(encoding="utf-8")
+        cls.window_layout_source_text = (
+            project_root / "_BROWSER_" / "window_layout.py"
+        ).read_text(encoding="utf-8")
+        cls.controller_source_text = (
+            project_root / "_BROWSER_" / "controller.py"
+        ).read_text(encoding="utf-8")
         cls.source_text = (
             cls.browser_source_text
             + "\n\n"
@@ -30,10 +49,22 @@ class CaptureWiringTests(unittest.TestCase):
             + cls.panels_source_text
             + "\n\n"
             + cls.capture_source_text
+            + "\n\n"
+            + cls.window_tools_source_text
+            + "\n\n"
+            + cls.window_tabs_source_text
+            + "\n\n"
+            + cls.ai_requests_source_text
+            + "\n\n"
+            + cls.window_menus_source_text
+            + "\n\n"
+            + cls.window_layout_source_text
+            + "\n\n"
+            + cls.controller_source_text
         )
         tree = ast.parse(cls.source_text)
         cls.ai_config_text = (
-            project_root / "_APP_" / "ai_config.py"
+            project_root / "_IA_" / "settings.py"
         ).read_text(encoding="utf-8")
         cls.sidebar_source_text = (
             project_root
@@ -66,6 +97,55 @@ class CaptureWiringTests(unittest.TestCase):
             for node in cls.window.body
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
+        tools_tree = ast.parse(cls.window_tools_source_text)
+        tools_mixin = next(
+            node
+            for node in tools_tree.body
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowToolsMixin"
+        )
+        cls.methods.update(
+            node.name
+            for node in tools_mixin.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
+        layout_tree = ast.parse(cls.window_layout_source_text)
+        layout_mixin = next(
+            node
+            for node in layout_tree.body
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowLayoutMixin"
+        )
+        cls.layout_mixin = layout_mixin
+        cls.methods.update(
+            node.name
+            for node in layout_mixin.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
+        menus_tree = ast.parse(cls.window_menus_source_text)
+        menus_mixin = next(
+            node
+            for node in menus_tree.body
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowMenusMixin"
+        )
+        cls.methods.update(
+            node.name
+            for node in menus_mixin.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
+        tabs_tree = ast.parse(cls.window_tabs_source_text)
+        tabs_mixin = next(
+            node
+            for node in tabs_tree.body
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowTabsMixin"
+        )
+        cls.methods.update(
+            node.name
+            for node in tabs_mixin.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
         capture_tree = ast.parse(cls.capture_source_text)
         capture_mixin = next(
             node
@@ -84,6 +164,8 @@ class CaptureWiringTests(unittest.TestCase):
                 list(ast.walk(cls.window))
                 + list(ast.walk(ast.parse(cls.window_frame_source_text)))
                 + list(ast.walk(capture_tree))
+                + list(ast.walk(menus_tree))
+                + list(ast.walk(layout_tree))
             )
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
         }
@@ -145,7 +227,7 @@ class CaptureWiringTests(unittest.TestCase):
             'self.search_engine_menu = settings_menu.addMenu('
         )
         self.assertLess(theme_position, search_position)
-        settings_method = self.source_text.split(
+        settings_method = self.window_menus_source_text.split(
             "    def _build_settings_menu(self):",
             1,
         )[1].split("\n    def ", 1)[0]
@@ -183,6 +265,18 @@ class CaptureWiringTests(unittest.TestCase):
         configured_keys = {
             ast.literal_eval(key) for key in ui_assignment.value.keys
         }
+        configured_keys.update(
+            ast.literal_eval(key)
+            for node in ast.walk(config_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "TEXTO_UI"
+            and node.func.attr == "update"
+            and node.args
+            and isinstance(node.args[0], ast.Dict)
+            for key in node.args[0].keys
+        )
         project_root = Path(__file__).resolve().parents[1]
         used_keys = set()
         for source_path in project_root.rglob("*.py"):
@@ -267,7 +361,7 @@ class CaptureWiringTests(unittest.TestCase):
         )
 
     def test_performance_monitor_is_in_the_right_sidebar(self):
-        self.assertIn("self.tools_manager.initialize()", self.browser_source_text)
+        self.assertIn("self.tools_manager.initialize()", self.source_text)
         self.assertIn("class RightToolsManager", self.manager_source_text)
         self.assertIn("def _toggle_performance_panel(self, *_)", self.source_text)
         self.assertIn("if self.performance_panel is None:", self.source_text)
@@ -305,8 +399,26 @@ class CaptureWiringTests(unittest.TestCase):
         self.assertIn("self._timer.stop()", self.performance_panel_text)
         self.assertNotIn("import psutil", self.performance_panel_text)
         self.assertIn("NetworkMetricsSampler", self.performance_status_text)
-        self.assertIn("self._network_sampler.sample()", self.performance_status_text)
+        worker_source = (
+            Path(__file__).resolve().parents[1]
+            / "_THREADS_"
+            / "performance_worker.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("self._network_sampler.sample()", worker_source)
         self.assertIn("network_download_bytes_per_second", self.performance_panel_text)
+
+    def test_window_layout_imports_the_status_widget_it_instantiates(self):
+        tree = ast.parse(self.window_layout_source_text)
+        imports = {
+            (node.module, alias.name)
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+        }
+        self.assertIn(
+            ("_APP_.performance_status", "PerformanceStatusReadout"),
+            imports,
+        )
         self.assertIn("network_upload_bytes_per_second", self.performance_panel_text)
         self.assertIn("SAMPLE_INTERVAL_MS = 3000", self.performance_status_text)
         self.assertIn("self._sample_timer.start()", self.performance_status_text)
@@ -353,6 +465,35 @@ class CaptureWiringTests(unittest.TestCase):
         self.assertIn("custom_theme=self.controller.custom_theme", self.source_text)
         self.assertIn('"google": ("Google",', self.config_text)
         self.assertIn('"bing": ("Bing",', self.config_text)
+        self.assertIn(
+            "self.layout_border_style_combo = QComboBox(color_fields)",
+            self.theme_editor_text,
+        )
+        self.assertIn(
+            "color_grid.addWidget(layout_border_label, layout_border_row, 2)",
+            self.theme_editor_text,
+        )
+        self.assertIn(
+            "layout_border_row,\n            3,",
+            self.theme_editor_text,
+        )
+        self.assertIn(
+            'values["layout_border_style"] = (',
+            self.theme_editor_text,
+        )
+
+    def test_custom_theme_reapplies_to_all_open_windows(self):
+        set_custom_theme = self.controller_source_text.split(
+            "    def set_custom_theme(self, custom_theme: object):",
+            1,
+        )[1].split("\n    def ", 1)[0]
+        self.assertIn("settings[CHAVE_TEMA_PERSONALIZADO] = normalized", set_custom_theme)
+        self.assertIn("self._apply_application_theme()", set_custom_theme)
+        self.assertIn(
+            "for window in self.normal_windows + self.private_windows:",
+            set_custom_theme,
+        )
+        self.assertIn("window.apply_theme()", set_custom_theme)
 
     def test_theme_editor_saves_without_closing_and_has_a_shortcut(self):
         self.assertIn(
@@ -494,6 +635,32 @@ class CaptureWiringTests(unittest.TestCase):
         self.assertIn("self.ai_dock.request_translation()", self.source_text)
         self.assertIn('TEXTO_UI["ai_translate_prompt"]', self.source_text)
         self.assertIn("self._confirm_ai_cloud_send(provider)", self.source_text)
+
+    def test_assistant_field_fill_requires_the_user_action_path(self):
+        self.assertIn(
+            "parent.ai_dock.fillResponseRequested.connect(",
+            self.manager_source_text,
+        )
+        self.assertIn(
+            '"fill_ai_response": self._fill_ai_response',
+            self.source_text,
+        )
+        self.assertIn("QInputDialog.getItem(", self.source_text)
+        self.assertIn('TEXTO_UI["ai_fill_confirm_message"]', self.source_text)
+
+    def test_ai_comment_send_requires_page_action_and_final_confirmation(self):
+        self.assertIn(
+            "parent.ai_dock.sendCommentRequested.connect(",
+            self.manager_source_text,
+        )
+        self.assertIn(
+            '"send_ai_comment": self._send_ai_comment',
+            self.source_text,
+        )
+        self.assertIn("def _choose_ai_send_action(self, view, snapshot)", self.source_text)
+        self.assertIn('TEXTO_UI["ai_send_confirm_message"]', self.source_text)
+        self.assertIn("build_click_send_script(", self.source_text)
+        self.assertIn('TEXTO_UI["ai_send_requested"]', self.source_text)
 
     def test_capture_manager_is_owned_by_the_right_tools_coordinator(self):
         self.assertIn("def _create_capture_manager(self)", self.manager_source_text)
@@ -659,11 +826,61 @@ class CaptureWiringTests(unittest.TestCase):
         self.assertIn("self._side_panel_stack.setCurrentWidget(panel)", self.source_text)
         self.assertIn("self.close_side_panel_button.clicked.connect(self._close_side_panel)", self.source_text)
         self.assertIn("def _close_side_panel(self, *_)", self.source_text)
+
+    def test_devtools_webengine_panel_is_created_only_on_first_open(self):
+        create_action = re.search(
+            r"    def _create_devtools\(self\) -> None:(.*?)"
+            r"(?=\n    def |\Z)",
+            self.manager_source_text,
+            re.S,
+        )
+        ensure_panel = re.search(
+            r"    def ensure_devtools_panel\(self\) -> QWidget:(.*?)"
+            r"(?=\n    def |\Z)",
+            self.manager_source_text,
+            re.S,
+        )
+
+        self.assertIsNotNone(create_action)
+        self.assertIsNotNone(ensure_panel)
+        self.assertNotIn("DevToolsPanel(", create_action.group(1))
+        self.assertIn("if parent.devtools_panel is None:", ensure_panel.group(1))
+        self.assertIn("DevToolsPanel(", ensure_panel.group(1))
+        self.assertIn(
+            'if panel_name == "devtools":\n'
+            "            self.tools_manager.ensure_devtools_panel()",
+            self.panels_source_text,
+        )
+
+    def test_performance_samples_run_outside_the_ui_thread(self):
+        project_root = Path(__file__).resolve().parents[1]
+        status_source = (
+            project_root / "_APP_" / "performance_status.py"
+        ).read_text(encoding="utf-8")
+        worker_source = (
+            project_root / "_THREADS_" / "performance_worker.py"
+        ).read_text(encoding="utf-8")
+        refresh = re.search(
+            r"    def refresh\(self\):(.*?)"
+            r"(?=\n    def _set_unavailable)",
+            status_source,
+            re.S,
+        )
+
+        self.assertIsNotNone(refresh)
+        self.assertNotIn("self._sampler.sample()", refresh.group(1))
+        self.assertIn(
+            "QThreadPool.globalInstance().start(self._sample_task)",
+            status_source,
+        )
+        self.assertIn("self._process_sampler.sample()", worker_source)
+        self.assertIn("self._network_sampler.sample()", worker_source)
+        self.assertIn("self.signals.finished.emit()", worker_source)
         self.assertNotIn("self.addDockWidget(", self.source_text)
         browser_tree = ast.parse(self.source_text)
         build_interface = next(
             node
-            for node in self.window.body
+            for node in self.layout_mixin.body
             if isinstance(node, ast.FunctionDef) and node.name == "_build_interface"
         )
         build_calls = {
@@ -698,9 +915,16 @@ class CaptureWiringTests(unittest.TestCase):
         self.assertIn('"http://localhost:11434"', self.ai_config_text)
 
     def test_ai_request_setup_errors_stay_in_panel(self):
+        ai_tree = ast.parse(self.ai_requests_source_text)
+        ai_mixin = next(
+            node
+            for node in ai_tree.body
+            if isinstance(node, ast.ClassDef)
+            and node.name == "BrowserWindowAIRequestsMixin"
+        )
         handle_ai_request = next(
             node
-            for node in self.window.body
+            for node in ai_mixin.body
             if isinstance(node, ast.FunctionDef)
             and node.name == "_handle_ai_request"
         )
@@ -720,7 +944,10 @@ class CaptureWiringTests(unittest.TestCase):
     def test_inspector_uses_active_page_and_redacts_form_values(self):
         self.assertIn("self._sync_inspector_page()", self.source_text)
         inspector_source = (
-            Path(__file__).resolve().parents[1] / "_APP_" / "inspector.py"
+            Path(__file__).resolve().parents[1]
+            / "_APP_"
+            / "barra_direita_tools"
+            / "inspector.py"
         ).read_text(encoding="utf-8")
         self.assertIn("page.inspectionElementSelected.connect(", inspector_source)
         self.assertIn("control.removeAttribute(\"value\")", inspector_source)
